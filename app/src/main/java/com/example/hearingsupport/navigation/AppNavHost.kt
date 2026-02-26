@@ -1,0 +1,144 @@
+package com.example.hearingsupport.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.hearingsupport.feature.audio.AudioProcessingScreen
+import com.example.hearingsupport.feature.audio.AudioProfileViewModel
+import com.example.hearingsupport.feature.auth.AuthViewModel
+import com.example.hearingsupport.feature.auth.LoginScreen
+import com.example.hearingsupport.feature.auth.RegisterScreen
+import com.example.hearingsupport.feature.calendar.CalendarScreen
+import com.example.hearingsupport.feature.contacts.ContactsScreen
+import com.example.hearingsupport.feature.hearingtest.HearingTestResultsScreen
+import com.example.hearingsupport.feature.hearingtest.HearingTestScreen
+import com.example.hearingsupport.feature.hearingtest.HearingTestViewModel
+import com.example.hearingsupport.feature.main.HomeScreen
+import com.example.hearingsupport.feature.onboarding.UserTypeScreen
+import com.example.hearingsupport.feature.profile.ProfileScreen
+import com.example.hearingsupport.feature.situations.SituationsScreen
+import com.example.hearingsupport.feature.welcome.WelcomeScreen
+import com.example.hearingsupport.feature.wordsettings.WordSettingsScreen
+
+@Composable
+fun AppNavHost(
+    navController: NavHostController,
+    onOpenDrawer: () -> Unit,
+    startDestination: String,
+    modifier: Modifier = Modifier
+) {
+    val authVm: AuthViewModel = hiltViewModel()
+    val audioVm: AudioProfileViewModel = hiltViewModel()
+    val authState by authVm.state.collectAsState()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    val authRoutes = setOf(Routes.Welcome, Routes.Login, Routes.Register)
+
+    LaunchedEffect(authState.isLoggedIn, currentRoute) {
+        if (authState.isLoggedIn && currentRoute in authRoutes) {
+            navController.navigate(Routes.Home) {
+                popUpTo(Routes.Welcome) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+        if (!authState.isLoggedIn && currentRoute != null && currentRoute !in authRoutes) {
+            navController.navigate(Routes.Welcome) {
+                popUpTo(Routes.Welcome) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        modifier = modifier
+    ) {
+        composable(Routes.Welcome) {
+            WelcomeScreen(
+                onLoginClick = { navController.navigate(Routes.Login) },
+                onRegisterClick = { navController.navigate(Routes.Register) }
+            )
+        }
+
+        composable(Routes.Login) {
+            LoginScreen(
+                vm = authVm,
+                onBack = { navController.popBackStack() },
+                onForgotPasswordClick = { navController.navigate(Routes.Register) }
+            )
+        }
+
+        composable(Routes.Register) {
+            RegisterScreen(
+                vm = authVm,
+                onBack = { navController.popBackStack() },
+                onForgotPasswordClick = { navController.navigate(Routes.Login) }
+            )
+        }
+
+        composable(Routes.Home) {
+            HomeScreen(onOpenDrawer = onOpenDrawer)
+        }
+
+        composable(Routes.Profile) {
+            ProfileScreen(
+                vm = authVm,
+                onOpenDrawer = onOpenDrawer
+            )
+        }
+
+        composable(Routes.HearingTest) {
+            HearingTestScreen(
+                onOpenDrawer = onOpenDrawer,
+                onOpenResults = { navController.navigate(Routes.HearingTestResults) }
+            )
+        }
+
+        composable(Routes.HearingTestResults) { backStackEntry ->
+            val parentEntry = remember(backStackEntry) {
+                navController.getBackStackEntry(Routes.HearingTest)
+            }
+            val testVm: HearingTestViewModel = viewModel(parentEntry)
+            HearingTestResultsScreen(
+                vm = testVm,
+                audioVm = audioVm,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.Audio) { AudioProcessingScreen(
+            onOpenDrawer = onOpenDrawer,
+            vm = audioVm
+            )
+        }
+        composable(Routes.Situations) { SituationsScreen(onOpenDrawer = onOpenDrawer) }
+        composable(Routes.Calendar) { CalendarScreen(onOpenDrawer = onOpenDrawer) }
+        composable(Routes.Contacts) { ContactsScreen(onOpenDrawer = onOpenDrawer) }
+        composable(Routes.WordSettings) { WordSettingsScreen(onOpenDrawer = onOpenDrawer) }
+        composable(Routes.StyleChoice) {
+            UserTypeScreen(
+                onBack = { navController.popBackStack() },
+                onHasProblemsClick = {
+                    navController.navigate(Routes.Home) {
+                        popUpTo(Routes.StyleChoice) { inclusive = true }
+                    }
+                },
+                onNoProblemsClick = {
+                    navController.navigate(Routes.Home) {
+                        popUpTo(Routes.StyleChoice) { inclusive = true }
+                    }
+                }
+            )
+        }
+    }
+}
