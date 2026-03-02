@@ -20,3 +20,4 @@
 *.log
 Thumbs.db
 local.properties
+app/src/main/assets/vosk-model*

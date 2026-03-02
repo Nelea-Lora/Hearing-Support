@@ -68,4 +68,5 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
+    implementation("com.alphacephei:vosk-android:0.3.47")
 }
