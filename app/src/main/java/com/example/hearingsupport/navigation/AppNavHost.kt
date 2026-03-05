@@ -117,8 +117,7 @@ fun AppNavHost(
         }
 
         composable(Routes.Audio) { AudioProcessingScreen(
-            onOpenDrawer = onOpenDrawer,
-            vm = audioVm
+            onOpenDrawer = onOpenDrawer
             )
         }
         composable(Routes.Situations) { SituationsScreen(onOpenDrawer = onOpenDrawer) }

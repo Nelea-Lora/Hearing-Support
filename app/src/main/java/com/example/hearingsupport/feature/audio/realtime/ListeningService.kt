@@ -1,24 +1,57 @@
 package com.example.hearingsupport.feature.audio.realtime
 
-import android.Manifest
 import android.app.Service
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
+import com.example.hearingsupport.domain.repository.HearingEqBand
+import com.example.hearingsupport.domain.repository.HearingProfileRepository
+import com.example.hearingsupport.domain.repository.KeywordRepository
+import com.example.hearingsupport.domain.repository.SessionRepository
+import com.example.hearingsupport.feature.audio.EqBandUi
 import com.example.hearingsupport.feature.audio.EqController
+import com.example.hearingsupport.feature.audio.vosk.VoskModelProvider
+import com.example.hearingsupport.feature.audio.vosk.VoskRecognizerFactory
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class ListeningService : Service() {
+
+    @Inject lateinit var keywordRepository: KeywordRepository
+    @Inject lateinit var sessionRepository: SessionRepository
+    @Inject lateinit var voskModelProvider: VoskModelProvider
+    @Inject lateinit var voskRecognizerFactory: VoskRecognizerFactory
+    @Inject lateinit var profileRepository: HearingProfileRepository
+
     private var engine: RealtimeAudioEngine? = null
     private var keywordConsumer: VoskKeywordGrammarConsumer? = null
     private var booster: Booster? = null
     private var notifications: NotificationDispatcher? = null
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var kwEnabled: Boolean = false
+
+    private fun toUi(items: List<HearingEqBand>): List<EqBandUi> {
+        return items.map {
+            EqBandUi(
+                it.frequencyHz,
+                it.boostDb)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
 
+        val nm = getSystemService(android.app.NotificationManager::class.java)
+        nm.createNotificationChannel(
+            android.app.NotificationChannel("listening", "Listening", android.app.NotificationManager.IMPORTANCE_LOW)
+        )
         startForeground(
             1,
             NotificationCompat.Builder(this, "listening")
@@ -29,10 +62,6 @@ class ListeningService : Service() {
                 .build()
         )
 
-        if (!hasRecordPermission()) {
-            stopSelf()
-            return
-        }
         notifications = NotificationDispatcher(this).also { it.ensureChannels() }
 
         val eqController = EqController()
@@ -46,50 +75,58 @@ class ListeningService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ServiceActions.ACTION_START -> startAll()
-            ServiceActions.ACTION_STOP -> stopAll()
+            ServiceActions.ACTION_STOP -> {
+                stopAll()
+                stopSelf()
+            }
             ServiceActions.ACTION_SET_KW_ENABLED -> {
-                kwEnabled = intent.getBooleanExtra(ServiceActions.EXTRA_KW_ENABLED, false)
-                if (kwEnabled) startKeywords() else stopKeywords()
+                val enabled = intent.getBooleanExtra(ServiceActions.EXTRA_KW_ENABLED, false)
+                kwEnabled = enabled
+                if (enabled) startKeywords() else stopKeywords()
             }
         }
         return START_STICKY
     }
 
     override fun onDestroy() {
-        stopAll()
+        stopKeywords()
+        serviceScope.cancel()
+        engine?.stop()
         super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun startAll() {
-        if (!hasRecordPermission()) return
-        try {
-            engine?.start(emptyList())
-        } catch (_: SecurityException) {
-            stopSelf()
-            return
-        }
-        if (kwEnabled) startKeywords()
-    }
-
-    private fun stopAll() {
-        stopKeywords()
-        booster?.stop()
-        booster = null
-        engine?.stop()
-        engine = null
-        stopForeground(STOP_FOREGROUND_REMOVE)
-    }
-
     private fun startKeywords() {
         if (keywordConsumer != null) return
-        val actionProvider = createActionProvider()
-        val sink = KeywordEventSinkImpl(booster ?: return, notifications ?: return)
-        val recognizer = createKeywordRecognizer()
-        keywordConsumer = VoskKeywordGrammarConsumer(recognizer, actionProvider, sink).also {
-            it.start()
-            engine?.addConsumer(it)
+        val engineRef = engine ?: return
+        val boosterRef = booster ?: return
+        val notificationsRef = notifications ?: return
+        kwEnabled = true
+
+        serviceScope.launch {
+            val userId = sessionRepository.currentUserId.first() ?: return@launch
+            val enabled = keywordRepository.getEnabled(userId)
+
+            val phrases = enabled
+                .asSequence()
+                .filter { it.enabled }
+                .map { it.phrase.trim().lowercase().replace('ё', 'е') }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .toList()
+
+            if (phrases.isEmpty()) return@launch
+
+            val model = voskModelProvider.getOrLoad()
+            val recognizer = voskRecognizerFactory.createKeywordRecognizer(model, 16000, phrases)
+            val actionProvider = ActionProviderFromDomain(enabled)
+            val sink = KeywordEventSinkImpl(boosterRef, notificationsRef)
+
+            keywordConsumer = VoskKeywordGrammarConsumer(recognizer, actionProvider, sink).also {
+                it.start()
+                engineRef.addConsumer(it)
+            }
         }
     }
 
@@ -100,16 +137,55 @@ class ListeningService : Service() {
         }
         keywordConsumer = null
     }
+    private fun startAll() {
+        val engineRef = engine ?: return
 
-    private fun hasRecordPermission(): Boolean {
-        return ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        serviceScope.launch {
+            val userId = sessionRepository.currentUserId.first() ?: return@launch
+
+            val domainProfile = profileRepository.getProfile(userId)
+            val uiProfile = toUi(domainProfile)
+
+            try {
+                engineRef.start(uiProfile)
+            } catch (_: SecurityException) {
+                stopSelf()
+                return@launch
+            }
+
+            if (kwEnabled) startKeywords()
+        }
     }
 
-    private fun createKeywordRecognizer(): org.vosk.Recognizer {
-        throw IllegalStateException("Provide Vosk recognizer with grammar here")
+    private fun stopAll() {
+        stopKeywords()
+        booster?.stop()
+        engine?.stop()
     }
 
-    private fun createActionProvider(): KeywordActionProvider {
-        throw IllegalStateException("Provide KeywordActionProvider backed by Room here")
+    private class ActionProviderFromDomain(
+        items: List<com.example.hearingsupport.domain.repository.KeywordItem>
+    ) : KeywordActionProvider {
+
+        private val map = items
+            .filter { it.enabled }
+            .associateBy { normalize(it.phrase) }
+
+        override fun resolveAction(detection: KeywordDetection): KeywordAction? {
+            val e = map[normalize(detection.phrase)] ?: return null
+            return KeywordAction(
+                keywordId = e.id,
+                phrase = e.phrase,
+                gainDb = e.gainDb,
+                boostDurationMs = e.boostDurationMs,
+                notifyMode = e.notifyMode,
+                notifyVibrate = e.notifyVibrate,
+                notifySoundUri = e.notifySoundUri
+            )
+        }
+
+        private fun normalize(s: String): String {
+            return s.trim().lowercase().replace('ё', 'е')
+        }
     }
 }

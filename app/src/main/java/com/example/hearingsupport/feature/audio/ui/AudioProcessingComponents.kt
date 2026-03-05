@@ -1,4 +1,4 @@
-package com.example.hearingsupport.feature.audio.helpers
+package com.example.hearingsupport.feature.audio.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
