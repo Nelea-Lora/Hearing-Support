@@ -76,17 +76,20 @@ class AudioProcessingViewModel @Inject constructor(
     }
 
     fun toggleRealtimeFilter() {
-        _isRealtimeFilterOn.value = !_isRealtimeFilterOn.value
-        if (_isRealtimeOn.value) {
-            val profile = if (_isRealtimeFilterOn.value) _userProfile.value else emptyList()
-            saveProfile(profile)
-        }
+        val next = !_isRealtimeFilterOn.value
+        _isRealtimeFilterOn.value = next
+        if (_isRealtimeOn.value) serviceController.setFilterEnabled(next)
     }
 
     fun setRealtimeOn(on: Boolean) {
         _isRealtimeOn.value = on
-        if (on) serviceController.start() else serviceController.stop()
-        if (!on) _isKeywordsOn.value = false
+        if (on) {
+            serviceController.start()
+            serviceController.setFilterEnabled(_isRealtimeFilterOn.value)
+        } else {
+            serviceController.stop()
+            _isKeywordsOn.value = false
+        }
     }
 
     fun setKeywordsOn(on: Boolean) {

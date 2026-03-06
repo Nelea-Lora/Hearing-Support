@@ -36,6 +36,8 @@ class ListeningService : Service() {
     private var notifications: NotificationDispatcher? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var kwEnabled: Boolean = false
+    private var filterEnabled: Boolean = true
+    private var cachedProfile: List<EqBandUi> = emptyList()
 
     private fun toUi(items: List<HearingEqBand>): List<EqBandUi> {
         return items.map {
@@ -83,6 +85,19 @@ class ListeningService : Service() {
                 val enabled = intent.getBooleanExtra(ServiceActions.EXTRA_KW_ENABLED, false)
                 kwEnabled = enabled
                 if (enabled) startKeywords() else stopKeywords()
+            }
+            ServiceActions.ACTION_SET_FILTER_ENABLED -> {
+                val enabled = intent.getBooleanExtra(ServiceActions.EXTRA_FILTER_ENABLED, true)
+                filterEnabled = enabled
+
+                serviceScope.launch {
+                    if (filterEnabled && cachedProfile.isEmpty()) {
+                        val userId = sessionRepository.currentUserId.first() ?: return@launch
+                        val domainProfile = profileRepository.getProfile(userId)
+                        cachedProfile = toUi(domainProfile)
+                    }
+                    engine?.applyEq(if (filterEnabled) cachedProfile else emptyList())
+                }
             }
         }
         return START_STICKY
@@ -145,9 +160,10 @@ class ListeningService : Service() {
 
             val domainProfile = profileRepository.getProfile(userId)
             val uiProfile = toUi(domainProfile)
+            cachedProfile = uiProfile
 
             try {
-                engineRef.start(uiProfile)
+                engineRef.start(if (filterEnabled) cachedProfile else emptyList())
             } catch (_: SecurityException) {
                 stopSelf()
                 return@launch
