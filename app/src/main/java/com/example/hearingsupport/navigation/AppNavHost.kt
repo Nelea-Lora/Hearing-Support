@@ -27,7 +27,7 @@ import com.example.hearingsupport.feature.onboarding.UserTypeScreen
 import com.example.hearingsupport.feature.profile.ProfileScreen
 import com.example.hearingsupport.feature.situations.SituationsScreen
 import com.example.hearingsupport.feature.welcome.WelcomeScreen
-import com.example.hearingsupport.feature.wordsettings.WordSettingsScreen
+import com.example.hearingsupport.feature.wordsettings.WordSettingsRoute
 
 @Composable
 fun AppNavHost(
@@ -123,7 +123,7 @@ fun AppNavHost(
         composable(Routes.Situations) { SituationsScreen(onOpenDrawer = onOpenDrawer) }
         composable(Routes.Calendar) { CalendarScreen(onOpenDrawer = onOpenDrawer) }
         composable(Routes.Contacts) { ContactsScreen(onOpenDrawer = onOpenDrawer) }
-        composable(Routes.WordSettings) { WordSettingsScreen(onOpenDrawer = onOpenDrawer) }
+        composable(Routes.WordSettings) { WordSettingsRoute(onOpenDrawer = onOpenDrawer) }
         composable(Routes.StyleChoice) {
             UserTypeScreen(
                 onBack = { navController.popBackStack() },

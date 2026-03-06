@@ -34,9 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,27 +45,34 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 
-data class WordSettingUi(
-    val id: Long,
-    val word: String,
-    val volume: Float
-)
-
+@Composable
+fun WordSettingsRoute(
+    onOpenDrawer: () -> Unit,
+    vm: WordSettingsViewModel = hiltViewModel()
+) {
+    val items by vm.items.collectAsStateWithLifecycle()
+    WordSettingsScreen(
+        onOpenDrawer = onOpenDrawer,
+        items = items,
+        onAddPhrase = vm::addPhrase,
+        onDelete = vm::delete,
+        onGainChange = vm::setGainDb
+    )
+}
 @Composable
 fun WordSettingsScreen(
-    onOpenDrawer: () -> Unit
+    onOpenDrawer: () -> Unit,
+    items: List<KeywordUi>,
+    onAddPhrase: (String) -> Unit,
+    onDelete: (Long) -> Unit,
+    onGainChange: (Long, Float) -> Unit
 ) {
-    val words = remember {
-        mutableStateListOf(
-            WordSettingUi(1L, "Привет", 0.80f),
-            WordSettingUi(2L, "Спасибо", 0.75f)
-        )
-    }
-
     var newWord by rememberSaveable { mutableStateOf("") }
-    var deleteTarget by rememberSaveable { mutableStateOf<WordSettingUi?>(null) }
+    var deleteTarget by rememberSaveable { mutableStateOf<KeywordUi?>(null) }
 
     Box(
         modifier = Modifier
@@ -120,7 +125,7 @@ fun WordSettingsScreen(
                         color = Color.White
                     )
                     Text(
-                        text = "Персональные настройки громкости слов",
+                        text = "Персональные настройки слов для детекции",
                         style = MaterialTheme.typography.bodyLarge,
                         color = Color.White.copy(alpha = 0.78f)
                     )
@@ -151,13 +156,13 @@ fun WordSettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = "Какие слова вы хотите слышать\nгромче или тише?",
+                                text = "Какие слова нужно отслеживать",
                                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                                 color = Color(0xFF111111),
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "Настройте громкость для важных слов при\nобработке речи",
+                                text = "Эти слова будут переданы в словарь распознавания",
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = Color(0xFF111111).copy(alpha = 0.55f),
                                 textAlign = TextAlign.Center
@@ -198,8 +203,7 @@ fun WordSettingsScreen(
                                     onClick = {
                                         val w = newWord.trim()
                                         if (w.isNotEmpty()) {
-                                            val nextId = (words.maxOfOrNull { it.id } ?: 0L) + 1L
-                                            words.add(WordSettingUi(nextId, w, 0.75f))
+                                            onAddPhrase(w)
                                             newWord = ""
                                         }
                                     }
@@ -215,13 +219,10 @@ fun WordSettingsScreen(
                     }
                 }
 
-                items(words, key = { it.id }) { item ->
+                items(items, key = { it.id }) { item ->
                     WordCard(
                         item = item,
-                        onVolumeChange = { v ->
-                            val idx = words.indexOfFirst { it.id == item.id }
-                            if (idx >= 0) words[idx] = words[idx].copy(volume = v)
-                        },
+                        onGainChange = { onGainChange(item.id, it) },
                         onDelete = { deleteTarget = item }
                     )
                 }
@@ -237,11 +238,11 @@ fun WordSettingsScreen(
             AlertDialog(
                 onDismissRequest = { deleteTarget = null },
                 title = { Text("Удалить слово?") },
-                text = { Text(target.word) },
+                text = { Text(target.phrase) },
                 confirmButton = {
                     Button(
                         onClick = {
-                            words.removeAll { it.id == target.id }
+                            onDelete(target.id)
                             deleteTarget = null
                         },
                         colors = ButtonDefaults.buttonColors(
@@ -260,10 +261,12 @@ fun WordSettingsScreen(
 
 @Composable
 private fun WordCard(
-    item: WordSettingUi,
-    onVolumeChange: (Float) -> Unit,
+    item: KeywordUi,
+    onGainChange: (Float) -> Unit,
     onDelete: () -> Unit
 ) {
+    val sliderValue = (item.gainDb / 12f).coerceIn(0f, 1f)
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
@@ -298,14 +301,14 @@ private fun WordCard(
                 Spacer(modifier = Modifier.size(14.dp))
 
                 Text(
-                    text = item.word,
+                    text = item.phrase,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = Color(0xFF111111),
                     modifier = Modifier.weight(1f)
                 )
 
                 Text(
-                    text = "${(item.volume * 100f).roundToInt()}%",
+                    text = "${item.gainDb.roundToInt()} dB",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = Color(0xFF111111).copy(alpha = 0.55f)
                 )
@@ -320,8 +323,8 @@ private fun WordCard(
             }
 
             Slider(
-                value = item.volume,
-                onValueChange = onVolumeChange,
+                value = sliderValue,
+                onValueChange = { onGainChange((it * 12f).coerceIn(0f, 12f)) },
                 valueRange = 0f..1f
             )
         }

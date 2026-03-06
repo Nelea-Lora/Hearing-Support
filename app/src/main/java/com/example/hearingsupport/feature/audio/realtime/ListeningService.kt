@@ -6,6 +6,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.example.hearingsupport.domain.repository.HearingEqBand
 import com.example.hearingsupport.domain.repository.HearingProfileRepository
+import com.example.hearingsupport.domain.repository.KeywordItem
 import com.example.hearingsupport.domain.repository.KeywordRepository
 import com.example.hearingsupport.domain.repository.SessionRepository
 import com.example.hearingsupport.feature.audio.ui.EqBandUi
@@ -24,9 +25,13 @@ import com.example.hearingsupport.feature.audio.vosk.VoskRecognizerFactory
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -47,6 +52,9 @@ class ListeningService : Service() {
     private var kwEnabled: Boolean = false
     private var filterEnabled: Boolean = true
     private var cachedProfile: List<EqBandUi> = emptyList()
+    private var keywordObserverJob: Job? = null
+    private var keywordRestartJob: Job? = null
+    private var cachedKeywordItems: List<KeywordItem> = emptyList()
 
     private fun toUi(items: List<HearingEqBand>): List<EqBandUi> {
         return items.map {
@@ -86,15 +94,22 @@ class ListeningService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ServiceActions.ACTION_START -> startAll()
+
             ServiceActions.ACTION_STOP -> {
                 stopAll()
                 stopSelf()
             }
+
             ServiceActions.ACTION_SET_KW_ENABLED -> {
                 val enabled = intent.getBooleanExtra(ServiceActions.EXTRA_KW_ENABLED, false)
                 kwEnabled = enabled
-                if (enabled) startKeywords() else stopKeywords()
+                if (enabled) {
+                    restartKeywords(cachedKeywordItems)
+                } else {
+                    stopKeywords()
+                }
             }
+
             ServiceActions.ACTION_SET_FILTER_ENABLED -> {
                 val enabled = intent.getBooleanExtra(ServiceActions.EXTRA_FILTER_ENABLED, true)
                 filterEnabled = enabled
@@ -122,43 +137,17 @@ class ListeningService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun startKeywords() {
-        if (keywordConsumer != null) return
-        val engineRef = engine ?: return
-        val boosterRef = booster ?: return
-        val notificationsRef = notifications ?: return
         kwEnabled = true
-
-        serviceScope.launch {
-            val userId = sessionRepository.currentUserId.first() ?: return@launch
-            val enabled = keywordRepository.getEnabled(userId)
-
-            val phrases = enabled
-                .asSequence()
-                .filter { it.enabled }
-                .map { it.phrase.trim().lowercase().replace('ё', 'е') }
-                .filter { it.isNotBlank() }
-                .distinct()
-                .toList()
-
-            if (phrases.isEmpty()) return@launch
-
-            val model = voskModelProvider.getOrLoad()
-            val recognizer = voskRecognizerFactory.createKeywordRecognizer(model, 16000, phrases)
-            val actionProvider = ActionProviderFromDomain(enabled)
-            val sink = KeywordEventSinkImpl(boosterRef, notificationsRef)
-
-            keywordConsumer = VoskKeywordGrammarConsumer(recognizer, actionProvider, sink).also {
-                it.start()
-                engineRef.addConsumer(it)
-            }
-        }
+        restartKeywords(cachedKeywordItems)
     }
 
     private fun stopKeywords() {
-        keywordConsumer?.let {
-            engine?.removeConsumer(it)
-            it.stop()
-        }
+        keywordRestartJob?.cancel()
+        keywordRestartJob = null
+
+        val current = keywordConsumer ?: return
+        engine?.removeConsumer(current)
+        current.stop()
         keywordConsumer = null
     }
     private fun startAll() {
@@ -178,18 +167,24 @@ class ListeningService : Service() {
                 return@launch
             }
 
-            if (kwEnabled) startKeywords()
+            startKeywordObserver()
+
+            if (kwEnabled) {
+                restartKeywords(cachedKeywordItems)
+            }
         }
     }
 
     private fun stopAll() {
+        keywordObserverJob?.cancel()
+        keywordObserverJob = null
         stopKeywords()
         booster?.stop()
         engine?.stop()
     }
 
     private class ActionProviderFromDomain(
-        items: List<com.example.hearingsupport.domain.repository.KeywordItem>
+        items: List<KeywordItem>
     ) : KeywordActionProvider {
 
         private val map = items
@@ -211,6 +206,69 @@ class ListeningService : Service() {
 
         private fun normalize(s: String): String {
             return s.trim().lowercase().replace('ё', 'е')
+        }
+    }
+
+    private fun normalizeKeywordItems(source: List<KeywordItem>): List<KeywordItem> {
+        return source
+            .asSequence()
+            .filter { it.enabled }
+            .map {
+                it.copy(
+                    phrase = it.phrase.trim().lowercase().replace('ё', 'е')
+                )
+            }
+            .filter { it.phrase.isNotBlank() }
+            .distinctBy { it.phrase }
+            .toList()
+    }
+
+    private fun restartKeywords(items: List<KeywordItem>) {
+        keywordRestartJob?.cancel()
+        keywordRestartJob = serviceScope.launch {
+            stopKeywords()
+
+            if (!kwEnabled) return@launch
+            if (items.isEmpty()) return@launch
+
+            val engineRef = engine ?: return@launch
+            val boosterRef = booster ?: return@launch
+            val notificationsRef = notifications ?: return@launch
+
+            val phrases = items.map { it.phrase }
+            if (phrases.isEmpty()) return@launch
+
+            val model = voskModelProvider.getOrLoad()
+            val recognizer = voskRecognizerFactory.createKeywordRecognizer(model, 16000, phrases)
+            val actionProvider = ActionProviderFromDomain(items)
+            val sink = KeywordEventSinkImpl(boosterRef, notificationsRef)
+
+            keywordConsumer = VoskKeywordGrammarConsumer(recognizer, actionProvider, sink).also {
+                it.start()
+                engineRef.addConsumer(it)
+            }
+        }
+    }
+
+    private fun startKeywordObserver() {
+        if (keywordObserverJob != null) return
+
+        keywordObserverJob = serviceScope.launch {
+            val userId = sessionRepository.currentUserId.first() ?: return@launch
+
+            keywordRepository.observe(userId)
+                .map { normalizeKeywordItems(it) }
+                .distinctUntilChanged()
+                .collectLatest { updated ->
+                    cachedKeywordItems = updated
+
+                    if (!kwEnabled) {
+                        stopKeywords()
+                        return@collectLatest
+                    }
+
+                    restartKeywords(updated)
+                }
         }
     }
 }
