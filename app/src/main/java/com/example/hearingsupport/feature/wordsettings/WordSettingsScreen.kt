@@ -1,5 +1,10 @@
 package com.example.hearingsupport.feature.wordsettings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +32,6 @@ import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -46,9 +51,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
@@ -58,14 +65,44 @@ fun WordSettingsRoute(
     onOpenDrawer: () -> Unit,
     vm: WordSettingsViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     val items by vm.items.collectAsStateWithLifecycle()
+    var pendingMessageId by rememberSaveable { mutableLongStateOf(-1L) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val id = pendingMessageId
+        pendingMessageId = -1L
+        if (granted && id >= 0L) {
+            vm.setAlertOption(id, WordAlertOption.MESSAGE)
+        }
+    }
     WordSettingsScreen(
         onOpenDrawer = onOpenDrawer,
         items = items,
         onAddPhrase = vm::addPhrase,
         onDelete = vm::delete,
         onGainChange = vm::setGainDb,
-        onAlertOptionChange = vm::setAlertOption
+        onAlertOptionChange = { id, option ->
+            if (option != WordAlertOption.MESSAGE) {
+                vm.setAlertOption(id, option)
+                return@WordSettingsScreen
+            }
+
+            val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) == PackageManager.PERMISSION_GRANTED
+
+            if (granted) {
+                vm.setAlertOption(id, WordAlertOption.MESSAGE)
+            } else {
+                pendingMessageId = id
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
     )
 }
 @Composable
@@ -344,42 +381,24 @@ private fun WordCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                FilterChip(
+                AlertOptionButton(
                     selected = alertOption == WordAlertOption.NONE,
-                    onClick = { onAlertOptionChange(WordAlertOption.NONE) },
-                    label = { Text("Нет") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.NotificationsOff,
-                            contentDescription = null
-                        )
-                    }
+                    icon = Icons.Outlined.NotificationsOff,
+                    onClick = { onAlertOptionChange(WordAlertOption.NONE) }
                 )
 
-                FilterChip(
+                AlertOptionButton(
                     selected = alertOption == WordAlertOption.VIBRATION,
-                    onClick = { onAlertOptionChange(WordAlertOption.VIBRATION) },
-                    label = { Text("Вибрация") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Vibration,
-                            contentDescription = null
-                        )
-                    }
+                    icon = Icons.Outlined.Vibration,
+                    onClick = { onAlertOptionChange(WordAlertOption.VIBRATION) }
                 )
 
-                FilterChip(
+                AlertOptionButton(
                     selected = alertOption == WordAlertOption.MESSAGE,
-                    onClick = { onAlertOptionChange(WordAlertOption.MESSAGE) },
-                    label = { Text("Сообщение") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Notifications,
-                            contentDescription = null
-                        )
-                    }
+                    icon = Icons.Outlined.Notifications,
+                    onClick = { onAlertOptionChange(WordAlertOption.MESSAGE) }
                 )
             }
         }

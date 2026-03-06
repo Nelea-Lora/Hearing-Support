@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface KeywordDao {
-    @Query("select * from keywords where userId = :userId order by updatedAt desc")
+    @Query("select * from keywords where userId = :userId order by createdAt desc")
     fun observeByUser(userId: Long): Flow<List<KeywordEntity>>
 
     @Query("select * from keywords where userId = :userId and enabled = 1 order by phrase asc")
