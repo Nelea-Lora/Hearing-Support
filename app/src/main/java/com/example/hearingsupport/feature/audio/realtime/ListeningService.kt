@@ -49,7 +49,7 @@ class ListeningService : Service() {
     private var booster: Booster? = null
     private var notifications: NotificationDispatcher? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var kwEnabled: Boolean = false
+    private var kwEnabled: Boolean = true
     private var filterEnabled: Boolean = true
     private var cachedProfile: List<EqBandUi> = emptyList()
     private var keywordObserverJob: Job? = null
@@ -136,19 +136,17 @@ class ListeningService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun startKeywords() {
-        kwEnabled = true
-        restartKeywords(cachedKeywordItems)
+    private fun stopKeywordConsumer() {
+        val current = keywordConsumer ?: return
+        engine?.removeConsumer(current)
+        current.stop()
+        keywordConsumer = null
     }
 
     private fun stopKeywords() {
         keywordRestartJob?.cancel()
         keywordRestartJob = null
-
-        val current = keywordConsumer ?: return
-        engine?.removeConsumer(current)
-        current.stop()
-        keywordConsumer = null
+        stopKeywordConsumer()
     }
     private fun startAll() {
         val engineRef = engine ?: return
@@ -226,7 +224,7 @@ class ListeningService : Service() {
     private fun restartKeywords(items: List<KeywordItem>) {
         keywordRestartJob?.cancel()
         keywordRestartJob = serviceScope.launch {
-            stopKeywords()
+            stopKeywordConsumer()
 
             if (!kwEnabled) return@launch
             if (items.isEmpty()) return@launch
@@ -238,14 +236,18 @@ class ListeningService : Service() {
             val phrases = items.map { it.phrase }
             if (phrases.isEmpty()) return@launch
 
-            val model = voskModelProvider.getOrLoad()
-            val recognizer = voskRecognizerFactory.createKeywordRecognizer(model, 16000, phrases)
-            val actionProvider = ActionProviderFromDomain(items)
-            val sink = KeywordEventSinkImpl(boosterRef, notificationsRef)
+            try {
+                val model = voskModelProvider.getOrLoad()
+                val recognizer = voskRecognizerFactory.createKeywordRecognizer(model, 16000, phrases)
+                val actionProvider = ActionProviderFromDomain(items)
+                val sink = KeywordEventSinkImpl(boosterRef, notificationsRef)
 
-            keywordConsumer = VoskKeywordGrammarConsumer(recognizer, actionProvider, sink).also {
-                it.start()
-                engineRef.addConsumer(it)
+                keywordConsumer = VoskKeywordGrammarConsumer(recognizer, actionProvider, sink).also {
+                    it.start()
+                    engineRef.addConsumer(it)
+                }
+            } catch (e: Throwable) {
+                android.util.Log.e("ListeningService", "Failed to start keyword recognition", e)
             }
         }
     }

@@ -7,5 +7,6 @@ data class KeywordUi(
     val gainDb: Float,
     val boostDurationMs: Long,
     val notifyMode: Int,
-    val notifyVibrate: Boolean
+    val notifyVibrate: Boolean,
+    val createdAt: Long
 )

@@ -21,9 +21,13 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +64,8 @@ fun WordSettingsRoute(
         items = items,
         onAddPhrase = vm::addPhrase,
         onDelete = vm::delete,
-        onGainChange = vm::setGainDb
+        onGainChange = vm::setGainDb,
+        onAlertOptionChange = vm::setAlertOption
     )
 }
 @Composable
@@ -69,7 +74,8 @@ fun WordSettingsScreen(
     items: List<KeywordUi>,
     onAddPhrase: (String) -> Unit,
     onDelete: (Long) -> Unit,
-    onGainChange: (Long, Float) -> Unit
+    onGainChange: (Long, Float) -> Unit,
+    onAlertOptionChange: (Long, WordAlertOption) -> Unit
 ) {
     var newWord by rememberSaveable { mutableStateOf("") }
     var deleteTarget by rememberSaveable { mutableStateOf<KeywordUi?>(null) }
@@ -223,6 +229,7 @@ fun WordSettingsScreen(
                     WordCard(
                         item = item,
                         onGainChange = { onGainChange(item.id, it) },
+                        onAlertOptionChange = { onAlertOptionChange(item.id, it) },
                         onDelete = { deleteTarget = item }
                     )
                 }
@@ -263,9 +270,16 @@ fun WordSettingsScreen(
 private fun WordCard(
     item: KeywordUi,
     onGainChange: (Float) -> Unit,
+    onAlertOptionChange: (WordAlertOption) -> Unit,
     onDelete: () -> Unit
 ) {
     val sliderValue = (item.gainDb / 12f).coerceIn(0f, 1f)
+
+    val alertOption = when {
+        item.notifyMode == 1 -> WordAlertOption.MESSAGE
+        item.notifyVibrate -> WordAlertOption.VIBRATION
+        else -> WordAlertOption.NONE
+    }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -327,6 +341,47 @@ private fun WordCard(
                 onValueChange = { onGainChange((it * 12f).coerceIn(0f, 12f)) },
                 valueRange = 0f..1f
             )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = alertOption == WordAlertOption.NONE,
+                    onClick = { onAlertOptionChange(WordAlertOption.NONE) },
+                    label = { Text("Нет") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.NotificationsOff,
+                            contentDescription = null
+                        )
+                    }
+                )
+
+                FilterChip(
+                    selected = alertOption == WordAlertOption.VIBRATION,
+                    onClick = { onAlertOptionChange(WordAlertOption.VIBRATION) },
+                    label = { Text("Вибрация") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Vibration,
+                            contentDescription = null
+                        )
+                    }
+                )
+
+                FilterChip(
+                    selected = alertOption == WordAlertOption.MESSAGE,
+                    onClick = { onAlertOptionChange(WordAlertOption.MESSAGE) },
+                    label = { Text("Сообщение") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Notifications,
+                            contentDescription = null
+                        )
+                    }
+                )
+            }
         }
     }
 }
