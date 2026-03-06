@@ -1,4 +1,4 @@
-package com.example.hearingsupport.feature.audio.realtime
+package com.example.hearingsupport.feature.audio.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.example.hearingsupport.feature.audio.AudioProcessingViewModel
-import com.example.hearingsupport.feature.audio.ui.RealtimeTab
 
 @Composable
 fun RealtimeTabHost(

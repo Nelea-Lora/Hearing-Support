@@ -1,4 +1,4 @@
-package com.example.hearingsupport.feature.audio
+package com.example.hearingsupport.feature.audio.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,9 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.hearingsupport.ui.shell.MainScreen
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.hearingsupport.feature.audio.ui.SegmentedTabs
-import com.example.hearingsupport.feature.audio.realtime.RealtimeTabHost
-import com.example.hearingsupport.feature.audio.upload.UploadTabHost
+import com.example.hearingsupport.feature.audio.AudioProcessingViewModel
 
 @Composable
 fun AudioProcessingScreen(

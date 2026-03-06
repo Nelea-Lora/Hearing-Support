@@ -1,4 +1,4 @@
-package com.example.hearingsupport.feature.audio.realtime
+package com.example.hearingsupport.feature.audio.model
 
 data class KeywordAction(
     val keywordId: Long,

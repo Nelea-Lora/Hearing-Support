@@ -1,4 +1,4 @@
-package com.example.hearingsupport.feature.audio
+package com.example.hearingsupport.feature.audio.ui
 
 enum class AudioTab {
     Upload,

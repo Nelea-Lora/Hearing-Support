@@ -5,7 +5,7 @@ import com.example.hearingsupport.data.local.db.UserHearingProfileEntity
 import com.example.hearingsupport.domain.repository.HearingEqBand
 import com.example.hearingsupport.domain.repository.HearingTest
 import com.example.hearingsupport.domain.repository.HearingThreshold
-import com.example.hearingsupport.feature.audio.EqBandUi
+import com.example.hearingsupport.feature.audio.ui.EqBandUi
 
 fun HearingTestWithThresholdsEntity.toDomain(): HearingTest =
     HearingTest(

@@ -6,6 +6,7 @@ import com.example.hearingsupport.data.local.mappers.toDomain
 import com.example.hearingsupport.data.local.mappers.toUi
 import com.example.hearingsupport.domain.repository.HearingProfileRepository
 import com.example.hearingsupport.domain.repository.SessionRepository
+import com.example.hearingsupport.feature.audio.ui.EqBandUi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

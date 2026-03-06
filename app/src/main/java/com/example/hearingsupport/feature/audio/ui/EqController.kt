@@ -1,4 +1,4 @@
-package com.example.hearingsupport.feature.audio
+package com.example.hearingsupport.feature.audio.ui
 
 import android.media.audiofx.Equalizer
 import kotlin.math.abs

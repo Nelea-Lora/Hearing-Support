@@ -1,4 +1,4 @@
-package com.example.hearingsupport.feature.audio.upload
+package com.example.hearingsupport.feature.audio.ui
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -19,9 +19,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.example.hearingsupport.feature.audio.AudioProcessingViewModel
-import com.example.hearingsupport.feature.audio.EqController
-import com.example.hearingsupport.feature.audio.EqPreset
-import com.example.hearingsupport.feature.audio.ui.UploadTab
 
 @OptIn(UnstableApi::class)
 @Composable

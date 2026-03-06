@@ -12,7 +12,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.example.hearingsupport.feature.audio.AudioProcessingScreen
+import com.example.hearingsupport.feature.audio.ui.AudioProcessingScreen
 import com.example.hearingsupport.feature.audio.AudioProfileViewModel
 import com.example.hearingsupport.feature.auth.AuthViewModel
 import com.example.hearingsupport.feature.auth.LoginScreen
