@@ -2,7 +2,6 @@ package com.example.hearingsupport.feature.audio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.hearingsupport.data.local.mappers.toDomain
 import com.example.hearingsupport.data.local.mappers.toUi
 import com.example.hearingsupport.domain.repository.HearingProfileRepository
 import com.example.hearingsupport.domain.repository.SessionRepository
@@ -29,18 +28,12 @@ class AudioProcessingViewModel @Inject constructor(
     private val _uploadPreset = MutableStateFlow(EqPreset.Off)
     val uploadPreset: StateFlow<EqPreset> = _uploadPreset.asStateFlow()
 
-    private val _realtimePreset = MutableStateFlow(EqPreset.User)
-    val realtimePreset: StateFlow<EqPreset> = _realtimePreset.asStateFlow()
-
     private val _isRealtimeOn = MutableStateFlow(false)
     val isRealtimeOn: StateFlow<Boolean> = _isRealtimeOn.asStateFlow()
 
     private val _isRealtimeFilterOn = MutableStateFlow(true)
     val isRealtimeFilterOn: StateFlow<Boolean> = _isRealtimeFilterOn.asStateFlow()
-
     private val _isKeywordsOn = MutableStateFlow(false)
-    val isKeywordsOn: StateFlow<Boolean> = _isKeywordsOn.asStateFlow()
-
     private var currentUserId: Long? = null
 
     init {
@@ -70,14 +63,6 @@ class AudioProcessingViewModel @Inject constructor(
         _uploadPreset.value = p
     }
 
-    fun setRealtimePreset(p: EqPreset) {
-        _realtimePreset.value = p
-        when (p) {
-            EqPreset.User -> Unit
-            else -> saveProfile(profileForPreset(p, _userProfile.value))
-        }
-    }
-
     fun toggleRealtimeFilter() {
         val next = !_isRealtimeFilterOn.value
         _isRealtimeFilterOn.value = next
@@ -92,20 +77,6 @@ class AudioProcessingViewModel @Inject constructor(
         } else {
             serviceController.stop()
             _isKeywordsOn.value = false
-        }
-    }
-
-    fun setKeywordsOn(on: Boolean) {
-        _isKeywordsOn.value = on
-        serviceController.setKeywordsEnabled(on)
-    }
-
-    fun saveProfile(uiBands: List<EqBandUi>) {
-        val uid = currentUserId ?: return
-        viewModelScope.launch {
-            val domain = uiBands.map { it.toDomain() }
-            profileRepository.saveProfile(uid, domain)
-            _userProfile.value = uiBands
         }
     }
 }

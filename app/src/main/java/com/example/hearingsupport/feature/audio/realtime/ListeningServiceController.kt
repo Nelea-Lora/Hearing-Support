@@ -31,14 +31,6 @@ class ListeningServiceController @Inject constructor(
         context.startService(i)
     }
 
-    fun setKeywordsEnabled(enabled: Boolean) {
-        val i = Intent(context, ListeningService::class.java).apply {
-            setAction(ServiceActions.ACTION_SET_KW_ENABLED)
-            putExtra(ServiceActions.EXTRA_KW_ENABLED, enabled)
-        }
-        context.startService(i)
-    }
-
     fun setFilterEnabled(enabled: Boolean) {
         val i = Intent(context, ListeningService::class.java).apply {
             setAction(ServiceActions.ACTION_SET_FILTER_ENABLED)

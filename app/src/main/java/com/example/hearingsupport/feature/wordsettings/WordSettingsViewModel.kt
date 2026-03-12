@@ -63,10 +63,6 @@ class WordSettingsViewModel @Inject constructor(
         update(id) { it.copy(gainDb = gainDb, updatedAt = System.currentTimeMillis()) }
     }
 
-    fun setNotifyMode(id: Long, mode: Int) {
-        update(id) { it.copy(notifyMode = mode, updatedAt = System.currentTimeMillis()) }
-    }
-
     private fun update(id: Long, f: (KeywordItem) -> KeywordItem) {
         viewModelScope.launch {
             val userId = sessionRepository.currentUserId.first() ?: return@launch

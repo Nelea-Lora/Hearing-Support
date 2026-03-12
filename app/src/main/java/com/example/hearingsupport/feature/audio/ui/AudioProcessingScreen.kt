@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.hearingsupport.ui.shell.MainScreen
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.hearingsupport.feature.audio.AudioProcessingViewModel
@@ -30,7 +31,8 @@ fun AudioProcessingScreen(
 
     MainScreen(
         title = "Аудиообработка",
-        onOpenDrawer = onOpenDrawer
+        onOpenDrawer = onOpenDrawer,
+        titleFontSize = 22.sp
     ) {
         Box(
             modifier = Modifier

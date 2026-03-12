@@ -25,12 +25,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun MainScreen(
     title: String,
     onOpenDrawer: () -> Unit,
+    titleFontSize: TextUnit = 28.sp,
     content: @Composable () -> Unit
 ) {
     val headerBrush = Brush.horizontalGradient(
@@ -85,7 +88,10 @@ fun MainScreen(
                     Text(
                         text = title,
                         color = Color.White,
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold)
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = titleFontSize
+                        )
                     )
                 }
             }

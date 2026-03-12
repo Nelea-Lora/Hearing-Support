@@ -56,7 +56,7 @@ fun RegisterScreen(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = vm::clearError,
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = vm::clearError) {
+                TextButton(onClick = vm::clearError) {
                     Text("OK")
                 }
             },

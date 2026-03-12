@@ -28,7 +28,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,8 +48,7 @@ fun UploadTab(
     selectedFileLabel: String?,
     isProcessing: Boolean,
     isVideo: Boolean,
-    player: ExoPlayer,
-    onPickClick: () -> Unit,
+    exoPlayer: ExoPlayer,
     onStartStop: () -> Unit
 ) {
     Column(
@@ -70,7 +68,7 @@ fun UploadTab(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
                         PlayerView(ctx).apply {
-                            this.player = player
+                            player = exoPlayer
                             useController = true
                         }
                     }
@@ -93,22 +91,12 @@ fun UploadTab(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
-                        text = selectedFileLabel ?: "Нажмите для выбора аудиофайла",
+                        text = selectedFileLabel ?: "Файл не выбран. Используйте кнопку загрузки выше.",
                         color = Color(0xFF6B6B6B),
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.widthIn(max = 320.dp)
                     )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    OutlinedButton(
-                        onClick = onPickClick,
-                        shape = RoundedCornerShape(22.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF111111))
-                    ) {
-                        Text("Выбрать файлы")
-                    }
                 }
             }
         }

@@ -2,7 +2,6 @@ package com.example.hearingsupport.feature.audio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.hearingsupport.data.local.mappers.toDomain
 import com.example.hearingsupport.data.local.mappers.toUi
 import com.example.hearingsupport.domain.repository.HearingProfileRepository
 import com.example.hearingsupport.domain.repository.SessionRepository
@@ -37,18 +36,6 @@ class AudioProfileViewModel @Inject constructor(
                    _profile.value = emptyList()
                }
             }
-        }
-    }
-
-    fun saveProfile(uiBands: List<EqBandUi>) {
-        val uid = currentUserId ?: return
-
-        viewModelScope.launch {
-            val domain = uiBands.map {
-                it.toDomain()
-            }
-            profileRepository.saveProfile(uid, domain)
-            _profile.value = uiBands
         }
     }
 }
