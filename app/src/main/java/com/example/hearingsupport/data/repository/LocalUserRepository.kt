@@ -52,4 +52,12 @@ class LocalUserRepository @Inject constructor(
             email = u.email
         )
     }
+
+    override suspend fun updateProfile(id: Long, username: String, email: String) {
+        userDao.updateProfile(
+            id = id,
+            username = username.trim(),
+            email = email.trim().lowercase()
+        )
+    }
 }

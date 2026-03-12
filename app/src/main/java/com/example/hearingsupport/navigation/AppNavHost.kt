@@ -92,7 +92,7 @@ fun AppNavHost(
 
         composable(Routes.Profile) {
             ProfileScreen(
-                vm = authVm,
+                authVm = authVm,
                 onOpenDrawer = onOpenDrawer
             )
         }

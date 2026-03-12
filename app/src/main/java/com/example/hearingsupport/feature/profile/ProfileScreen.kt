@@ -18,10 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.Button
@@ -34,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,24 +47,29 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.hearingsupport.feature.auth.AuthViewModel
 
 @Composable
 fun ProfileScreen(
-    vm: AuthViewModel,
-    onOpenDrawer: () -> Unit
+    authVm: AuthViewModel,
+    onOpenDrawer: () -> Unit,
+    profileVm: ProfileViewModel = hiltViewModel()
 ) {
+    val uiState by profileVm.uiState.collectAsStateWithLifecycle()
+
     var isEditing by rememberSaveable { mutableStateOf(false) }
 
-    var name by rememberSaveable { mutableStateOf("Иван Петров") }
-    var email by rememberSaveable { mutableStateOf("ivan.petrov@example.com") }
-    var phone by rememberSaveable { mutableStateOf("+7 (999) 123-45-67") }
-    var password by rememberSaveable { mutableStateOf("password") }
+    var editName by rememberSaveable { mutableStateOf("") }
+    var editEmail by rememberSaveable { mutableStateOf("") }
 
-    var editName by rememberSaveable { mutableStateOf(name) }
-    var editEmail by rememberSaveable { mutableStateOf(email) }
-    var editPhone by rememberSaveable { mutableStateOf(phone) }
-    var editPassword by rememberSaveable { mutableStateOf(password) }
+    LaunchedEffect(uiState.username, uiState.email, isEditing) {
+        if (!isEditing) {
+            editName = uiState.username
+            editEmail = uiState.email
+        }
+    }
 
     val scrollState = rememberScrollState()
 
@@ -167,35 +173,28 @@ fun ProfileScreen(
                                 tint = Color(0xFF111111).copy(alpha = 0.75f),
                                 modifier = Modifier.size(26.dp)
                             )
-                            Text(
-                                text = "Личная\nинформация",
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color(0xFF111111)
-                            )
                         }
 
-                        OutlinedButton(
-                            onClick = {
-                                if (!isEditing) {
-                                    editName = name
-                                    editEmail = email
-                                    editPhone = phone
-                                    editPassword = password
-                                }
-                                isEditing = !isEditing
-                            },
-                            shape = RoundedCornerShape(22.dp)
-                        ) {
-                            Icon(imageVector = Icons.Outlined.Edit, contentDescription = null)
-                            Spacer(modifier = Modifier.size(10.dp))
-                            Text(text = if (isEditing) "Готово" else "Редактировать")
+                        if (!isEditing) {
+                            OutlinedButton(
+                                onClick = {
+                                    editName = uiState.username
+                                    editEmail = uiState.email
+                                    isEditing = true
+                                },
+                                shape = RoundedCornerShape(22.dp)
+                            ) {
+                                Icon(imageVector = Icons.Outlined.Edit, contentDescription = null)
+                                Spacer(modifier = Modifier.size(10.dp))
+                                Text(text = "Редактировать")
+                            }
                         }
                     }
 
                     ProfileField(
                         title = "Имя пользователя",
                         icon = Icons.Outlined.Person,
-                        value = if (isEditing) editName else name,
+                        value = if (isEditing) editName else uiState.username,
                         editable = isEditing,
                         onChange = { editName = it }
                     )
@@ -203,7 +202,7 @@ fun ProfileScreen(
                     ProfileField(
                         title = "Email",
                         icon = Icons.Outlined.Email,
-                        value = if (isEditing) editEmail else email,
+                        value = if (isEditing) editEmail else uiState.email,
                         editable = isEditing,
                         onChange = { editEmail = it }
                     )
@@ -211,26 +210,26 @@ fun ProfileScreen(
                     ProfileField(
                         title = "Телефон",
                         icon = Icons.Outlined.Phone,
-                        value = if (isEditing) editPhone else phone,
-                        editable = isEditing,
-                        onChange = { editPhone = it }
+                        value = "Не указано",
+                        editable = false,
+                        onChange = {}
                     )
 
                     ProfilePasswordField(
                         title = "Пароль",
                         icon = Icons.Outlined.Lock,
-                        value = if (isEditing) editPassword else password,
-                        editable = isEditing,
-                        onChange = { editPassword = it }
+                        value = "••••••",
+                        editable = false,
+                        onChange = {}
                     )
 
                     if (isEditing) {
                         Button(
                             onClick = {
-                                name = editName.trim().ifEmpty { name }
-                                email = editEmail.trim().ifEmpty { email }
-                                phone = editPhone.trim().ifEmpty { phone }
-                                password = editPassword.ifEmpty { password }
+                                profileVm.saveProfile(
+                                    username = editName,
+                                    email = editEmail
+                                )
                                 isEditing = false
                             },
                             modifier = Modifier
@@ -247,13 +246,13 @@ fun ProfileScreen(
                     }
 
                     OutlinedButton(
-                        onClick = vm::logout,
+                        onClick = authVm::logout,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(56.dp),
                         shape = RoundedCornerShape(28.dp)
                     ) {
-                        Icon(imageVector = Icons.Outlined.Logout, contentDescription = null)
+                        Icon(imageVector = Icons.AutoMirrored.Outlined.Logout, contentDescription = null)
                         Spacer(modifier = Modifier.size(10.dp))
                         Text("Выйти")
                     }
@@ -303,7 +302,7 @@ private fun ProfileField(
                     OutlinedTextField(
                         value = value,
                         onValueChange = onChange,
-                        singleLine = false,
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp)
                     )
