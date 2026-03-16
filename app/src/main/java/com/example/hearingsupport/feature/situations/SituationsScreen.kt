@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,9 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,34 +47,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
-
-data class SituationCardUi(
-    val id: Long,
-    val title: String,
-    val volume: Float,
-    val specialWordsCount: Int,
-    val autoSelect: Boolean,
-    val enabled: Boolean
-)
 
 @Composable
 fun SituationsScreen(
     onOpenDrawer: () -> Unit,
-    onOpenSpecialWords: (Long) -> Unit = {}
+    onOpenSpecialWords: (Long) -> Unit = {},
+    vm: SituationsViewModel = hiltViewModel()
 ) {
-    val situations = remember {
-        mutableStateListOf(
-            SituationCardUi(
-                id = 1L,
-                title = "Улица",
-                volume = 0.65f,
-                specialWordsCount = 3,
-                autoSelect = true,
-                enabled = true
-            )
-        )
-    }
+    val situations by vm.items.collectAsStateWithLifecycle()
 
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var newTitle by rememberSaveable { mutableStateOf("") }
@@ -140,65 +122,76 @@ fun SituationsScreen(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 520.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(situations, key = { it.id }) { item ->
-                    SituationCard(
-                        item = item,
-                        onToggleEnabled = { enabled ->
-                            val idx = situations.indexOfFirst { it.id == item.id }
-                            if (idx >= 0) situations[idx] = situations[idx].copy(enabled = enabled)
-                        },
-                        onVolumeChange = { v ->
-                            val idx = situations.indexOfFirst { it.id == item.id }
-                            if (idx >= 0) situations[idx] = situations[idx].copy(volume = v)
-                        },
-                        onToggleAutoSelect = { auto ->
-                            val idx = situations.indexOfFirst { it.id == item.id }
-                            if (idx >= 0) situations[idx] = situations[idx].copy(autoSelect = auto)
-                        },
-                        onOpenSpecialWords = { onOpenSpecialWords(item.id) }
-                    )
+            if (situations.isEmpty()) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp),
+                    shape = RoundedCornerShape(26.dp),
+                    color = Color.White.copy(alpha = 0.96f),
+                    tonalElevation = 2.dp
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 28.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Пока нет карточек ситуаций",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color(0xFF111111).copy(alpha = 0.65f)
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(situations, key = { it.id }) { item ->
+                        SituationCard(
+                            item = item,
+                            onToggleEnabled = { enabled ->
+                                vm.setEnabled(item.id, enabled)
+                            },
+                            onVolumeChange = { volume ->
+                                vm.setVolume(item.id, volume)
+                            },
+                            onOpenSpecialWords = {
+                                onOpenSpecialWords(item.id)
+                            },
+                            onDelete = {
+                                vm.delete(item.id)
+                            }
+                        )
+                    }
                 }
             }
         }
 
         if (showAddDialog) {
             AlertDialog(
-                onDismissRequest = { showAddDialog = false },
+                onDismissRequest = {
+                    newTitle = ""
+                    showAddDialog = false
+                },
                 title = { Text(text = "Новая карточка") },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(
-                            value = newTitle,
-                            onValueChange = { newTitle = it },
-                            singleLine = true,
-                            label = { Text("Название") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    OutlinedTextField(
+                        value = newTitle,
+                        onValueChange = { newTitle = it },
+                        singleLine = true,
+                        label = { Text("Название") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 },
                 confirmButton = {
                     Button(
                         onClick = {
-                            val title = newTitle.trim()
-                            if (title.isNotEmpty()) {
-                                val nextId = (situations.maxOfOrNull { it.id } ?: 0L) + 1L
-                                situations.add(
-                                    SituationCardUi(
-                                        id = nextId,
-                                        title = title,
-                                        volume = 0.6f,
-                                        specialWordsCount = 0,
-                                        autoSelect = false,
-                                        enabled = true
-                                    )
-                                )
-                            }
+                            vm.addSituation(newTitle)
                             newTitle = ""
                             showAddDialog = false
                         },
@@ -230,8 +223,8 @@ private fun SituationCard(
     item: SituationCardUi,
     onToggleEnabled: (Boolean) -> Unit,
     onVolumeChange: (Float) -> Unit,
-    onToggleAutoSelect: (Boolean) -> Unit,
-    onOpenSpecialWords: () -> Unit
+    onOpenSpecialWords: () -> Unit,
+    onDelete: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -280,7 +273,7 @@ private fun SituationCard(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "Общая громкость: ${(item.volume * 100f).roundToInt()}%",
+                        text = "Общая громкость ${ (item.volume * 100f).roundToInt() }%",
                         style = MaterialTheme.typography.bodyLarge,
                         color = Color(0xFF111111)
                     )
@@ -304,7 +297,7 @@ private fun SituationCard(
                         color = Color(0xFF111111)
                     )
                     Text(
-                        text = "Настроено: ${item.specialWordsCount}",
+                        text = "Настроено ${item.specialWordsCount}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color(0xFF111111).copy(alpha = 0.55f)
                     )
@@ -317,27 +310,13 @@ private fun SituationCard(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            OutlinedButton(
+                onClick = onDelete,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Автовыбор по обстановке",
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = Color(0xFF111111)
-                    )
-                    Text(
-                        text = if (item.autoSelect) "Включён" else "Выключен",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF111111).copy(alpha = 0.55f)
-                    )
-                }
-
-                Switch(
-                    checked = item.autoSelect,
-                    onCheckedChange = onToggleAutoSelect
-                )
+                Icon(imageVector = Icons.Outlined.Delete, contentDescription = null)
+                Spacer(modifier = Modifier.size(8.dp))
+                Text("Удалить")
             }
         }
     }
