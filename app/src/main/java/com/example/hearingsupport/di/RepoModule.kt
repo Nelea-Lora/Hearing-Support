@@ -6,11 +6,13 @@ import com.example.hearingsupport.data.local.db.AppDatabase
 import com.example.hearingsupport.data.local.db.HearingProfileDao
 import com.example.hearingsupport.data.local.db.HearingTestDao
 import com.example.hearingsupport.data.local.db.KeywordDao
+import com.example.hearingsupport.data.local.db.SituationDao
 import com.example.hearingsupport.data.local.db.UserDao
 import com.example.hearingsupport.data.repository.LocalHearingProfileRepository
 import com.example.hearingsupport.data.repository.LocalHearingTestRepository
 import com.example.hearingsupport.data.repository.LocalKeywordRepository
 import com.example.hearingsupport.data.repository.LocalSessionRepository
+import com.example.hearingsupport.data.repository.LocalSituationRepository
 import com.example.hearingsupport.data.repository.LocalUserRepository
 import com.example.hearingsupport.data.security.PasswordHasher
 import com.example.hearingsupport.data.security.Sha256PasswordHasher
@@ -18,6 +20,7 @@ import com.example.hearingsupport.domain.repository.HearingProfileRepository
 import com.example.hearingsupport.domain.repository.HearingTestRepository
 import com.example.hearingsupport.domain.repository.KeywordRepository
 import com.example.hearingsupport.domain.repository.SessionRepository
+import com.example.hearingsupport.domain.repository.SituationRepository
 import com.example.hearingsupport.domain.repository.UserRepository
 import dagger.Binds
 import dagger.Module
@@ -51,6 +54,9 @@ object DbModule {
 
     @Provides
     fun provideKeywordDao(db: AppDatabase): KeywordDao = db.keywordDao()
+
+    @Provides
+    fun provideSituationDao(db: AppDatabase): SituationDao = db.situationDao()
 }
 
 @Module
@@ -80,4 +86,8 @@ abstract class RepoModule {
     @Binds
     @Singleton
     abstract fun bindKeywordRepository(impl: LocalKeywordRepository): KeywordRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSituationRepository(impl: LocalSituationRepository): SituationRepository
 }
