@@ -19,8 +19,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,12 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,20 +39,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.DayOfWeek
-import java.time.LocalDate
+import java.time.Instant
 import java.time.YearMonth
-import kotlin.math.roundToInt
-
-data class HearingTestResultUi(
-    val date: LocalDate,
-    val scorePercent: Int
-)
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @Composable
 fun CalendarScreen(
-    onOpenDrawer: () -> Unit
+    onOpenDrawer: () -> Unit,
+    vm: CalendarViewModel = hiltViewModel()
 ) {
+    val uiState = vm.uiState.collectAsStateWithLifecycle().value
+
     val monthNames = remember {
         listOf(
             "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
@@ -63,22 +62,8 @@ fun CalendarScreen(
         )
     }
 
-    var yearMonth by rememberSaveable { mutableStateOf(YearMonth.of(2024, 1)) }
-
-    val selectedDays = remember { mutableStateListOf<LocalDate>() }
     val scrollState = rememberScrollState()
-
-    val results = remember {
-        listOf(
-            HearingTestResultUi(LocalDate.of(2024, 1, 15), 85),
-            HearingTestResultUi(LocalDate.of(2024, 1, 8), 92),
-            HearingTestResultUi(LocalDate.of(2024, 1, 1), 78)
-        )
-    }
-
-    if (selectedDays.isEmpty()) {
-        results.forEach { selectedDays.add(it.date) }
-    }
+    val weeks = remember(uiState.yearMonth) { buildMonthWeeks(uiState.yearMonth) }
 
     Box(
         modifier = Modifier
@@ -155,12 +140,34 @@ fun CalendarScreen(
                         .padding(horizontal = 18.dp, vertical = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        text = "${monthNames[yearMonth.monthValue - 1]} ${yearMonth.year}",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFF111111),
-                        textAlign = TextAlign.Center
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = vm::previousMonth) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                contentDescription = null,
+                                tint = Color(0xFF111111)
+                            )
+                        }
+
+                        Text(
+                            text = "${monthNames[uiState.yearMonth.monthValue - 1]} ${uiState.yearMonth.year}",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = Color(0xFF111111),
+                            textAlign = TextAlign.Center
+                        )
+
+                        IconButton(onClick = vm::nextMonth) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                                contentDescription = null,
+                                tint = Color(0xFF111111)
+                            )
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -178,8 +185,6 @@ fun CalendarScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    val weeks = remember(yearMonth) { buildMonthWeeks(yearMonth) }
-
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -190,30 +195,50 @@ fun CalendarScreen(
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp),
+                                            .height(62.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (day == null) {
                                             Spacer(modifier = Modifier.size(1.dp))
                                         } else {
-                                            val date = yearMonth.atDay(day)
-                                            val selected = selectedDays.contains(date)
+                                            val date = uiState.yearMonth.atDay(day)
+                                            val hasTest = uiState.markedDates.contains(date)
+                                            val selected = uiState.selectedDate == date
 
                                             Box(
                                                 modifier = Modifier
-                                                    .size(44.dp)
-                                                    .clip(RoundedCornerShape(14.dp))
-                                                    .background(if (selected) Color(0xFF111111) else Color.Transparent)
-                                                    .clickable {
-                                                        if (selected) selectedDays.remove(date) else selectedDays.add(date)
+                                                    .size(52.dp)
+                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .background(
+                                                        when {
+                                                            selected -> Color(0xFF111111)
+                                                            hasTest -> Color(0xFF111111).copy(alpha = 0.10f)
+                                                            else -> Color.Transparent
+                                                        }
+                                                    )
+                                                    .clickable(enabled = hasTest) {
+                                                        vm.selectDate(date)
                                                     },
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Text(
-                                                    text = day.toString(),
-                                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                                    color = if (selected) Color.White else Color(0xFF111111)
-                                                )
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.Center
+                                                ) {
+                                                    Text(
+                                                        text = day.toString(),
+                                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                        color = if (selected) Color.White else Color(0xFF111111)
+                                                    )
+
+                                                    if (hasTest) {
+                                                        Text(
+                                                            text = "Тест",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = if (selected) Color.White.copy(alpha = 0.85f) else Color(0xFF111111).copy(alpha = 0.65f)
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -227,7 +252,7 @@ fun CalendarScreen(
             Spacer(modifier = Modifier.height(18.dp))
 
             Text(
-                text = "Результаты тестов",
+                text = "Информация о тесте",
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 color = Color.White,
                 modifier = Modifier
@@ -238,35 +263,61 @@ fun CalendarScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 520.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                results.forEach { r ->
-                    ResultCard(
-                        date = r.date,
-                        scorePercent = r.scorePercent
-                    )
+            if (uiState.selectedTests.isEmpty()) {
+                EmptySelectedDateCard()
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    uiState.selectedTests.forEach { test ->
+                        SelectedTestCard(test = test)
+                    }
                 }
-
-                NextTestCard(days = 7)
             }
         }
     }
 }
 
 @Composable
-private fun ResultCard(
-    date: LocalDate,
-    scorePercent: Int
+private fun EmptySelectedDateCard() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        color = Color.White.copy(alpha = 0.96f),
+        tonalElevation = 2.dp
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 22.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Выберите дату с тестом в календаре",
+                style = MaterialTheme.typography.titleMedium,
+                color = Color(0xFF111111).copy(alpha = 0.65f),
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun SelectedTestCard(
+    test: CalendarTestUi
 ) {
-    val label = when {
-        scorePercent >= 90 -> "Отлично"
-        scorePercent >= 80 -> "Хорошо"
-        else -> "Удовлетворительно"
+    val dateFormatter = remember {
+        DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.forLanguageTag("ru"))
     }
+    val timeFormatter = remember {
+        DateTimeFormatter.ofPattern("HH:mm", Locale.forLanguageTag("ru"))
+    }
+
+    val finished = Instant.ofEpochMilli(test.finishedAt).atZone(ZoneId.systemDefault())
+    val started = Instant.ofEpochMilli(test.startedAt).atZone(ZoneId.systemDefault())
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -274,97 +325,136 @@ private fun ResultCard(
         color = Color.White.copy(alpha = 0.96f),
         tonalElevation = 2.dp
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 18.dp, vertical = 22.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Surface(
-                shape = CircleShape,
-                color = Color(0xFF111111).copy(alpha = 0.06f),
-                modifier = Modifier.size(54.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Outlined.Check,
-                        contentDescription = null,
-                        tint = Color(0xFF111111).copy(alpha = 0.8f),
-                        modifier = Modifier.size(28.dp)
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFF111111).copy(alpha = 0.06f),
+                    modifier = Modifier.size(54.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Check,
+                            contentDescription = null,
+                            tint = Color(0xFF111111).copy(alpha = 0.8f),
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Был тест",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = Color(0xFF111111)
+                    )
+                    Text(
+                        text = finished.format(dateFormatter),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color(0xFF111111).copy(alpha = 0.60f)
                     )
                 }
             }
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = date.toString(),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color(0xFF111111)
-                )
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color(0xFF111111).copy(alpha = 0.55f)
-                )
-            }
+            InfoRow(
+                icon = Icons.Outlined.Schedule,
+                title = "Время",
+                value = "${started.format(timeFormatter)} - ${finished.format(timeFormatter)}"
+            )
 
-            Column(horizontalAlignment = Alignment.End) {
+            InfoRow(
+                icon = Icons.Outlined.GraphicEq,
+                title = "Средний порог усиления",
+                value = formatGain(test.avgLowerGain)
+            )
+
+            InfoRow(
+                icon = Icons.Outlined.Check,
+                title = "Проверено частот",
+                value = test.thresholds.size.toString()
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "${scorePercent.coerceIn(0, 100)}%",
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    text = "Результаты по частотам",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = Color(0xFF111111)
                 )
-                Text(
-                    text = "Результат",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color(0xFF111111).copy(alpha = 0.55f)
-                )
+
+                test.thresholds.forEach { item ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color(0xFF111111).copy(alpha = 0.04f)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${item.frequencyHz} Гц",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color(0xFF111111)
+                            )
+                            Text(
+                                text = "${formatGain(item.lowerGain)} / ${formatGain(item.upperGain)}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = Color(0xFF111111).copy(alpha = 0.70f)
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun NextTestCard(days: Int) {
+private fun InfoRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    value: String
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        color = Color.White.copy(alpha = 0.96f),
-        tonalElevation = 2.dp
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xFF111111).copy(alpha = 0.04f)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 22.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                shape = CircleShape,
-                color = Color(0xFF111111).copy(alpha = 0.06f),
-                modifier = Modifier.size(54.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Outlined.Schedule,
-                        contentDescription = null,
-                        tint = Color(0xFF111111).copy(alpha = 0.65f),
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color(0xFF111111).copy(alpha = 0.70f),
+                modifier = Modifier.size(22.dp)
+            )
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column {
                 Text(
-                    text = "Следующий тест",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color(0xFF111111)
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFF111111).copy(alpha = 0.55f)
                 )
                 Text(
-                    text = "Рекомендуется через $days дней",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color(0xFF111111).copy(alpha = 0.55f)
+                    text = value,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = Color(0xFF111111)
                 )
             }
         }
@@ -397,4 +487,8 @@ private fun buildMonthWeeks(yearMonth: YearMonth): List<List<Int?>> {
         i += 7
     }
     return weeks
+}
+
+fun formatGain(value: Float): String {
+    return String.format(Locale.forLanguageTag("ru"), "%.2f", value)
 }

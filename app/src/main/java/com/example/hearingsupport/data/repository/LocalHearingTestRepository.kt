@@ -15,16 +15,23 @@ class LocalHearingTestRepository @Inject constructor(
 
     override suspend fun saveTest(
         userId: Long,
+        startedAt: Long,
+        finishedAt: Long,
         thresholds: List<HearingThreshold>
     ): Long {
-        val now = System.currentTimeMillis()
-        val avgGain = thresholds.map { it.lowerGain }.average().toFloat().takeIf { thresholds.isNotEmpty() }
+        val avgGain = thresholds
+            .map { it.lowerGain.toDouble() }
+            .average()
+            .toFloat()
+            .takeIf { thresholds.isNotEmpty() }
+
         val test = HearingTestEntity(
             userId = userId,
-            startedAt = now,
-            finishedAt = now,
-            avgGain = avgGain,
+            startedAt = startedAt,
+            finishedAt = finishedAt,
+            avgGain = avgGain
         )
+
         val items = thresholds.map {
             HearingThresholdEntity(
                 testId = 0,
@@ -33,6 +40,7 @@ class LocalHearingTestRepository @Inject constructor(
                 upperGain = it.upperGain
             )
         }
+
         return dao.insertFull(test, items)
     }
 

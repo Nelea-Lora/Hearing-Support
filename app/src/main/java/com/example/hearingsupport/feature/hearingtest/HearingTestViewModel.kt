@@ -69,6 +69,7 @@ class HearingTestViewModel @Inject constructor(
     private var heardFlag = false
     private var userId: Long? = null
     private var savedOnce = false
+    private var startedAtMs: Long = 0L
 
     private val _state = MutableStateFlow(
         HearingTestUiState(
@@ -98,6 +99,7 @@ class HearingTestViewModel @Inject constructor(
         if (_state.value.isRunning) return
         savedOnce = false
         heardFlag = false
+        startedAtMs = System.currentTimeMillis()
         _state.update {
             it.copy(
                 isRunning = true,
@@ -118,6 +120,7 @@ class HearingTestViewModel @Inject constructor(
         job = null
         heardFlag = false
         player.stop()
+        startedAtMs = 0L
         _state.update { it.copy(isRunning = false, stepIndex = 0, countdown = 0, isTonePlaying = false, currentGain = minGain) }
     }
 
@@ -213,9 +216,19 @@ class HearingTestViewModel @Inject constructor(
         savedOnce = true
 
         player.stop()
-        _state.update { it.copy(isRunning = false, countdown = 0, isTonePlaying = false, stepIndex = 0, currentGain = minGain) }
+        _state.update {
+            it.copy(
+                isRunning = false,
+                countdown = 0,
+                isTonePlaying = false,
+                stepIndex = 0,
+                currentGain = minGain
+            )
+        }
 
         val uid = userId ?: return
+        val finishedAtMs = System.currentTimeMillis()
+        val realStartedAt = startedAtMs.takeIf { it > 0L } ?: finishedAtMs
 
         val thresholds = _state.value.thresholds.map {
             HearingThreshold(
@@ -225,10 +238,16 @@ class HearingTestViewModel @Inject constructor(
             )
         }
 
-        repo.saveTest(uid, thresholds)
+        repo.saveTest(
+            userId = uid,
+            startedAt = realStartedAt,
+            finishedAt = finishedAtMs,
+            thresholds = thresholds
+        )
 
         val profile = HearingProfileCalculator.thresholdsToProfile(thresholds)
         profileRepository.saveProfile(uid, profile)
+        startedAtMs = 0L
     }
 
     override fun onCleared() {
