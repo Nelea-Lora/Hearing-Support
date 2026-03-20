@@ -121,12 +121,20 @@ fun AudiogramChart(
         drawIntoCanvas { canvas ->
             val yText = size.height - 10.dp.toPx()
             items.forEachIndexed { i, t ->
-                canvas.nativeCanvas.drawText(
-                    "${t.frequencyHz}",
-                    xs[i],
-                    yText,
-                    labelPaint
-                )
+                val text = if (shouldShowFrequencyLabel(t.frequencyHz)) {
+                    formatFrequencyLabel(t.frequencyHz)
+                } else {
+                    ""
+                }
+
+                if (text.isNotEmpty()) {
+                    canvas.nativeCanvas.drawText(
+                        text,
+                        xs[i],
+                        yText,
+                        labelPaint
+                    )
+                }
             }
         }
 
@@ -136,4 +144,19 @@ fun AudiogramChart(
         drawLine(Color(0x33000000), Offset(plot.left, plot.top), Offset(plot.left, plot.bottom), border)
         drawLine(Color(0x33000000), Offset(plot.right, plot.top), Offset(plot.right, plot.bottom), border)
     }
+}
+private fun formatFrequencyLabel(frequencyHz: Int): String {
+    return when {
+        frequencyHz >= 1000 && frequencyHz % 1000 == 0 -> "${frequencyHz / 1000}k"
+        frequencyHz >= 1000 -> {
+            val value = frequencyHz / 1000f
+            val rounded = (value * 10).toInt() / 10f
+            if (rounded % 1f == 0f) "${rounded.toInt()}k" else "${rounded}k"
+        }
+        else -> frequencyHz.toString()
+    }
+}
+
+private fun shouldShowFrequencyLabel(frequencyHz: Int): Boolean {
+    return frequencyHz in setOf(125, 500, 1000, 2000, 4000, 8000, 12000)
 }
