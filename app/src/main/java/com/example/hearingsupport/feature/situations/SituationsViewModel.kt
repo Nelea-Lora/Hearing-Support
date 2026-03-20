@@ -1,7 +1,9 @@
 package com.example.hearingsupport.feature.situations
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.hearingsupport.domain.repository.KeywordRepository
 import com.example.hearingsupport.domain.repository.SessionRepository
 import com.example.hearingsupport.domain.repository.SituationModel
 import com.example.hearingsupport.domain.repository.SituationRepository
@@ -10,10 +12,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -29,6 +31,7 @@ data class SituationCardUi(
 @HiltViewModel
 class SituationsViewModel @Inject constructor(
     private val repository: SituationRepository,
+    private val keywordRepository: KeywordRepository,
     private val sessionRepository: SessionRepository,
     private val serviceController: ListeningServiceController
 ) : ViewModel() {
@@ -38,8 +41,16 @@ class SituationsViewModel @Inject constructor(
         sessionRepository.currentUserId
             .filterNotNull()
             .flatMapLatest { userId ->
-                repository.observe(userId).map { list ->
-                    list.map { it.toUi() }
+                combine(
+                    repository.observe(userId),
+                    keywordRepository.observe(userId)
+                ) { situations, keywords ->
+                    val counts = keywords
+                        .mapNotNull { it.situationId }
+                        .groupingBy { it }
+                        .eachCount()
+
+                    situations.map { it.toUi(counts[it.id] ?: 0) }
                 }
             }
             .stateIn(
@@ -75,18 +86,18 @@ class SituationsViewModel @Inject constructor(
 
     fun previewVolume(id: Long, volume: Float) {
         val normalized = volume.coerceIn(0f, 2f)
-        val active = items.value.firstOrNull { it.id == id && it.enabled } ?: return
+        items.value.firstOrNull { it.id == id && it.enabled } ?: return
         serviceController.setSituationVolume(normalized)
-        android.util.Log.d("SituationsViewModel", "previewVolume id=$id volume=$normalized")
+        Log.d("SituationsViewModel", "previewVolume id=$id volume=$normalized")
     }
 
     fun saveVolume(id: Long, volume: Float) {
         val normalized = volume.coerceIn(0f, 2f)
         viewModelScope.launch {
             repository.setVolume(id, normalized)
-            val active = items.value.firstOrNull { it.id == id && it.enabled } ?: return@launch
+            items.value.firstOrNull { it.id == id && it.enabled } ?: return@launch
             serviceController.setSituationVolume(normalized)
-            android.util.Log.d("SituationsViewModel", "saveVolume id=$id volume=$normalized")
+            Log.d("SituationsViewModel", "saveVolume id=$id volume=$normalized")
         }
     }
 
@@ -96,12 +107,12 @@ class SituationsViewModel @Inject constructor(
         }
     }
 
-    private fun SituationModel.toUi(): SituationCardUi {
+    private fun SituationModel.toUi(specialWordsCount: Int): SituationCardUi {
         return SituationCardUi(
             id = id,
             title = title,
             volume = volume,
-            specialWordsCount = 0,
+            specialWordsCount = specialWordsCount,
             enabled = enabled
         )
     }

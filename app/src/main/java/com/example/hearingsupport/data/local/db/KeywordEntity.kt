@@ -15,6 +15,7 @@ data class KeywordEntity(
     val notifyMode: Int,
     val notifyVibrate: Boolean,
     val notifySoundUri: String?,
+    val situationId: Long?,
     val createdAt: Long,
     val updatedAt: Long
 )

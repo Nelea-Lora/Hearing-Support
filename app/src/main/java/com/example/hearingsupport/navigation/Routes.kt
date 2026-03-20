@@ -14,5 +14,5 @@ object Routes {
     const val WordSettings = "word_settings"
     const val Profile = "profile"
     const val HearingTestResults = "hearing_test_results"
-
+    const val SituationWords = "situation_words"
 }

@@ -45,6 +45,7 @@ class LocalKeywordRepository @Inject constructor(
             notifyVibrate = notifyVibrate,
             notifySoundUri = notifySoundUri,
             createdAt = createdAt,
+            situationId = situationId,
             updatedAt = updatedAt
         )
     }
@@ -62,6 +63,7 @@ class LocalKeywordRepository @Inject constructor(
             notifyVibrate = notifyVibrate,
             notifySoundUri = notifySoundUri,
             createdAt = createdAt,
+            situationId = situationId,
             updatedAt = updatedAt
         )
     }

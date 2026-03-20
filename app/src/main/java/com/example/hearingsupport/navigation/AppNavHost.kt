@@ -9,9 +9,11 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.navArgument
 import com.example.hearingsupport.feature.audio.ui.AudioProcessingScreen
 import com.example.hearingsupport.feature.audio.AudioProfileViewModel
 import com.example.hearingsupport.feature.auth.AuthViewModel
@@ -120,10 +122,27 @@ fun AppNavHost(
             onOpenDrawer = onOpenDrawer
             )
         }
-        composable(Routes.Situations) { SituationsScreen(onOpenDrawer = onOpenDrawer) }
+        composable(Routes.Situations) {
+            SituationsScreen(
+                onOpenDrawer = onOpenDrawer,
+                onOpenSpecialWords = { situationId ->
+                    navController.navigate("${Routes.SituationWords}/$situationId")
+                }
+            )
+        }
         composable(Routes.Calendar) { CalendarScreen(onOpenDrawer = onOpenDrawer) }
         composable(Routes.Contacts) { ContactsScreen(onOpenDrawer = onOpenDrawer) }
         composable(Routes.WordSettings) { WordSettingsRoute(onOpenDrawer = onOpenDrawer) }
+        composable(
+            route = "${Routes.SituationWords}/{situationId}",
+            arguments = listOf(
+                navArgument("situationId") {
+                    type = NavType.LongType
+                }
+            )
+        ) {
+            WordSettingsRoute(onOpenDrawer = onOpenDrawer)
+        }
         composable(Routes.StyleChoice) {
             UserTypeScreen(
                 onBack = { navController.popBackStack() },

@@ -31,6 +31,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -285,7 +286,14 @@ class ListeningService : Service() {
         keywordObserverJob = serviceScope.launch {
             val userId = sessionRepository.currentUserId.first() ?: return@launch
 
-            keywordRepository.observe(userId)
+            combine(
+                keywordRepository.observe(userId),
+                situationRepository.observeActive(userId).map { it?.id }.distinctUntilChanged()
+            ) { keywords, activeSituationId ->
+                keywords.filter { item ->
+                    item.situationId == null || item.situationId == activeSituationId
+                }
+            }
                 .map { normalizeKeywordItems(it) }
                 .distinctUntilChanged()
                 .collectLatest { updated ->
