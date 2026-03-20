@@ -5,10 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.example.hearingsupport.data.local.mappers.toUi
 import com.example.hearingsupport.domain.repository.HearingProfileRepository
 import com.example.hearingsupport.domain.repository.SessionRepository
+import com.example.hearingsupport.domain.repository.SituationRepository
 import com.example.hearingsupport.feature.audio.realtime.ListeningServiceController
+import com.example.hearingsupport.feature.audio.realtime.RealtimeServiceState
 import com.example.hearingsupport.feature.audio.ui.EqBandUi
 import com.example.hearingsupport.feature.audio.ui.EqPreset
+import com.example.hearingsupport.feature.situations.ActiveSituationUi
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,7 +23,9 @@ import javax.inject.Inject
 class AudioProcessingViewModel @Inject constructor(
     private val profileRepository: HearingProfileRepository,
     private val sessionRepository: SessionRepository,
-    private val serviceController: ListeningServiceController
+    private val situationRepository: SituationRepository,
+    private val serviceController: ListeningServiceController,
+    realtimeServiceState: RealtimeServiceState
 ) : ViewModel() {
 
     private val _userProfile = MutableStateFlow<List<EqBandUi>>(emptyList())
@@ -27,24 +33,44 @@ class AudioProcessingViewModel @Inject constructor(
 
     private val _uploadPreset = MutableStateFlow(EqPreset.Off)
     val uploadPreset: StateFlow<EqPreset> = _uploadPreset.asStateFlow()
-
-    private val _isRealtimeOn = MutableStateFlow(false)
-    val isRealtimeOn: StateFlow<Boolean> = _isRealtimeOn.asStateFlow()
+    val isRealtimeOn: StateFlow<Boolean> = realtimeServiceState.isRunning
 
     private val _isRealtimeFilterOn = MutableStateFlow(true)
     val isRealtimeFilterOn: StateFlow<Boolean> = _isRealtimeFilterOn.asStateFlow()
     private val _isKeywordsOn = MutableStateFlow(false)
+    private val _activeSituation = MutableStateFlow<ActiveSituationUi?>(null)
     private var currentUserId: Long? = null
+    private var activeSituationJob: Job? = null
 
     init {
         viewModelScope.launch {
             sessionRepository.currentUserId.collect { userId ->
                 currentUserId = userId
+                activeSituationJob?.cancel()
+
                 if (userId != null) {
                     val domainProfile = profileRepository.getProfile(userId)
                     _userProfile.value = domainProfile.map { it.toUi() }
+
+                    activeSituationJob = viewModelScope.launch {
+                        situationRepository.observeActive(userId).collect { situation ->
+                            _activeSituation.value = situation?.let {
+                                ActiveSituationUi(
+                                    id = it.id,
+                                    title = it.title,
+                                    volume = it.volume
+                                )
+                            }
+
+                            if (isRealtimeOn.value) {
+                                serviceController.setSituationVolume(situation?.volume ?: 1f)
+                            }
+                        }
+                    }
                 } else {
                     _userProfile.value = emptyList()
+                    _activeSituation.value = null
+                    serviceController.setSituationVolume(1f)
                 }
             }
         }
@@ -66,14 +92,14 @@ class AudioProcessingViewModel @Inject constructor(
     fun toggleRealtimeFilter() {
         val next = !_isRealtimeFilterOn.value
         _isRealtimeFilterOn.value = next
-        if (_isRealtimeOn.value) serviceController.setFilterEnabled(next)
+        if (isRealtimeOn.value) serviceController.setFilterEnabled(next)
     }
 
     fun setRealtimeOn(on: Boolean) {
-        _isRealtimeOn.value = on
         if (on) {
             serviceController.start()
             serviceController.setFilterEnabled(_isRealtimeFilterOn.value)
+            serviceController.setSituationVolume(_activeSituation.value?.volume ?: 1f)
         } else {
             serviceController.stop()
             _isKeywordsOn.value = false

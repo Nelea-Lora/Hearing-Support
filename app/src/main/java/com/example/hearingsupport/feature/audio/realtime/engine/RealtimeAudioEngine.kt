@@ -29,8 +29,9 @@ class RealtimeAudioEngine(
     private val gainMultiplier = AtomicReference(1f)
 
     fun setGainMultiplier(multiplier: Float) {
-        gainMultiplier.set(multiplier)
+        gainMultiplier.set(multiplier.coerceAtLeast(0f))
     }
+
     fun addConsumer(consumer: AudioBlockConsumer) {
         consumers.add(consumer)
     }
@@ -103,12 +104,29 @@ class RealtimeAudioEngine(
 
         thread = Thread {
             val block = 512
-            val buffer = ShortArray(block)
+            val inputBuffer = ShortArray(block)
+            val outputBuffer = ShortArray(block)
+
             while (running.get()) {
-                val read = record?.read(buffer, 0, buffer.size) ?: 0
+                val read = record?.read(inputBuffer, 0, inputBuffer.size) ?: 0
                 if (read > 0) {
-                    for (c in consumers) c.onAudioBlock(buffer, read, sampleRate)
-                    track?.write(buffer, 0, read)
+                    for (i in 0 until read) {
+                        outputBuffer[i] = inputBuffer[i]
+                    }
+
+                    for (c in consumers) {
+                        c.onAudioBlock(outputBuffer, read, sampleRate)
+                    }
+
+                    val mult = gainMultiplier.get()
+                    for (i in 0 until read) {
+                        val scaled = (outputBuffer[i].toInt() * mult).toInt()
+                        outputBuffer[i] = scaled
+                            .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                            .toShort()
+                    }
+
+                    track?.write(outputBuffer, 0, read)
                 }
             }
         }.also { it.start() }

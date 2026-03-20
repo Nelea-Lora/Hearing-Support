@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.hearingsupport.domain.repository.SessionRepository
 import com.example.hearingsupport.domain.repository.SituationModel
 import com.example.hearingsupport.domain.repository.SituationRepository
+import com.example.hearingsupport.feature.audio.realtime.ListeningServiceController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,7 +29,8 @@ data class SituationCardUi(
 @HiltViewModel
 class SituationsViewModel @Inject constructor(
     private val repository: SituationRepository,
-    private val sessionRepository: SessionRepository
+    private val sessionRepository: SessionRepository,
+    private val serviceController: ListeningServiceController
 ) : ViewModel() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,13 +60,33 @@ class SituationsViewModel @Inject constructor(
 
     fun setEnabled(id: Long, enabled: Boolean) {
         viewModelScope.launch {
-            repository.setEnabled(id, enabled)
+            val userId = sessionRepository.currentUserId.first() ?: return@launch
+            repository.setEnabledExclusive(userId, id, enabled)
+
+            if (!enabled) {
+                serviceController.setSituationVolume(1f)
+                return@launch
+            }
+
+            val item = items.value.firstOrNull { it.id == id } ?: return@launch
+            serviceController.setSituationVolume(item.volume)
         }
     }
 
-    fun setVolume(id: Long, volume: Float) {
+    fun previewVolume(id: Long, volume: Float) {
+        val normalized = volume.coerceIn(0f, 2f)
+        val active = items.value.firstOrNull { it.id == id && it.enabled } ?: return
+        serviceController.setSituationVolume(normalized)
+        android.util.Log.d("SituationsViewModel", "previewVolume id=$id volume=$normalized")
+    }
+
+    fun saveVolume(id: Long, volume: Float) {
+        val normalized = volume.coerceIn(0f, 2f)
         viewModelScope.launch {
-            repository.setVolume(id, volume)
+            repository.setVolume(id, normalized)
+            val active = items.value.firstOrNull { it.id == id && it.enabled } ?: return@launch
+            serviceController.setSituationVolume(normalized)
+            android.util.Log.d("SituationsViewModel", "saveVolume id=$id volume=$normalized")
         }
     }
 

@@ -3,12 +3,14 @@ package com.example.hearingsupport.feature.audio.realtime
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.hearingsupport.domain.repository.HearingEqBand
 import com.example.hearingsupport.domain.repository.HearingProfileRepository
 import com.example.hearingsupport.domain.repository.KeywordItem
 import com.example.hearingsupport.domain.repository.KeywordRepository
 import com.example.hearingsupport.domain.repository.SessionRepository
+import com.example.hearingsupport.domain.repository.SituationRepository
 import com.example.hearingsupport.feature.audio.ui.EqBandUi
 import com.example.hearingsupport.feature.audio.ui.EqController
 import com.example.hearingsupport.feature.audio.keyword.KeywordEventSinkImpl
@@ -43,7 +45,10 @@ class ListeningService : Service() {
     @Inject lateinit var voskModelProvider: VoskModelProvider
     @Inject lateinit var voskRecognizerFactory: VoskRecognizerFactory
     @Inject lateinit var profileRepository: HearingProfileRepository
+    @Inject lateinit var situationRepository: SituationRepository
+    @Inject lateinit var realtimeServiceState: RealtimeServiceState
 
+    private var situationObserverJob: Job? = null
     private var engine: RealtimeAudioEngine? = null
     private var keywordConsumer: VoskKeywordGrammarConsumer? = null
     private var booster: Booster? = null
@@ -55,6 +60,8 @@ class ListeningService : Service() {
     private var keywordObserverJob: Job? = null
     private var keywordRestartJob: Job? = null
     private var cachedKeywordItems: List<KeywordItem> = emptyList()
+    private var situationVolume: Float = 1f
+    private var keywordBoostMultiplier: Float = 1f
 
     private fun toUi(items: List<HearingEqBand>): List<EqBandUi> {
         return items.map {
@@ -87,7 +94,8 @@ class ListeningService : Service() {
         engine = RealtimeAudioEngine(eqController)
 
         booster = Booster { mult ->
-            engine?.setGainMultiplier(mult)
+            keywordBoostMultiplier = mult
+            applyOutputGain()
         }
     }
 
@@ -123,11 +131,17 @@ class ListeningService : Service() {
                     engine?.applyEq(if (filterEnabled) cachedProfile else emptyList())
                 }
             }
+            ServiceActions.ACTION_SET_SITUATION_VOLUME -> {
+                val volume = intent.getFloatExtra(ServiceActions.EXTRA_SITUATION_VOLUME, 1f)
+                situationVolume = volume.coerceAtLeast(0f)
+                applyOutputGain()
+            }
         }
         return START_STICKY
     }
 
     override fun onDestroy() {
+        realtimeServiceState.setRunning(false)
         stopKeywords()
         serviceScope.cancel()
         engine?.stop()
@@ -152,15 +166,22 @@ class ListeningService : Service() {
         val engineRef = engine ?: return
 
         serviceScope.launch {
-            val userId = sessionRepository.currentUserId.first() ?: return@launch
+            val userId = sessionRepository.currentUserId.first() ?: run {
+                realtimeServiceState.setRunning(false)
+                return@launch
+            }
 
             val domainProfile = profileRepository.getProfile(userId)
             val uiProfile = toUi(domainProfile)
             cachedProfile = uiProfile
 
+            startSituationObserver(userId)
+
             try {
                 engineRef.start(if (filterEnabled) cachedProfile else emptyList())
+                applyOutputGain()
             } catch (_: SecurityException) {
+                realtimeServiceState.setRunning(false)
                 stopSelf()
                 return@launch
             }
@@ -174,10 +195,15 @@ class ListeningService : Service() {
     }
 
     private fun stopAll() {
+        realtimeServiceState.setRunning(false)
         keywordObserverJob?.cancel()
         keywordObserverJob = null
+        situationObserverJob?.cancel()
+        situationObserverJob = null
         stopKeywords()
         booster?.stop()
+        keywordBoostMultiplier = 1f
+        situationVolume = 1f
         engine?.stop()
     }
 
@@ -247,7 +273,7 @@ class ListeningService : Service() {
                     engineRef.addConsumer(it)
                 }
             } catch (e: Throwable) {
-                android.util.Log.e("ListeningService", "Failed to start keyword recognition", e)
+                Log.e("ListeningService", "Failed to start keyword recognition", e)
             }
         }
     }
@@ -270,6 +296,28 @@ class ListeningService : Service() {
                     }
 
                     restartKeywords(updated)
+                }
+        }
+    }
+    private fun applyOutputGain() {
+        val total = (situationVolume * keywordBoostMultiplier).coerceAtLeast(0f)
+        Log.d(
+            "ListeningService",
+            "applyOutputGain situation=$situationVolume keyword=$keywordBoostMultiplier total=$total"
+        )
+        engine?.setGainMultiplier(total)
+    }
+
+    private fun startSituationObserver(userId: Long) {
+        if (situationObserverJob != null) return
+
+        situationObserverJob = serviceScope.launch {
+            situationRepository.observeActive(userId)
+                .distinctUntilChanged()
+                .collectLatest { active ->
+                    situationVolume = active?.volume ?: 1f
+                    Log.d("ListeningService", "active situation=${active?.title} volume=$situationVolume")
+                    applyOutputGain()
                 }
         }
     }

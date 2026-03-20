@@ -33,8 +33,16 @@ class ListeningServiceController @Inject constructor(
 
     fun setFilterEnabled(enabled: Boolean) {
         val i = Intent(context, ListeningService::class.java).apply {
-            setAction(ServiceActions.ACTION_SET_FILTER_ENABLED)
+            action = ServiceActions.ACTION_SET_FILTER_ENABLED
             putExtra(ServiceActions.EXTRA_FILTER_ENABLED, enabled)
+        }
+        context.startService(i)
+    }
+
+    fun setSituationVolume(volume: Float) {
+        val i = Intent(context, ListeningService::class.java).apply {
+            action = ServiceActions.ACTION_SET_SITUATION_VOLUME
+            putExtra(ServiceActions.EXTRA_SITUATION_VOLUME, volume)
         }
         context.startService(i)
     }

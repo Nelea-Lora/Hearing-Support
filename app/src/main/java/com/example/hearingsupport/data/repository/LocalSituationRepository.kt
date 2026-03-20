@@ -28,26 +28,51 @@ class LocalSituationRepository @Inject constructor(
         }
     }
 
+    override fun observeActive(userId: Long): Flow<SituationModel?> {
+        return dao.observeActive(userId).map { item ->
+            item?.let {
+                SituationModel(
+                    id = it.id,
+                    userId = it.userId,
+                    title = it.title,
+                    volume = it.volume,
+                    enabled = it.enabled,
+                    createdAt = it.createdAt,
+                    updatedAt = it.updatedAt
+                )
+            }
+        }
+    }
+
     override suspend fun add(userId: Long, title: String): Long {
         val now = System.currentTimeMillis()
         return dao.insert(
             SituationEntity(
                 userId = userId,
                 title = title.trim(),
-                volume = 0.6f,
-                enabled = true,
+                volume = 1f,
+                enabled = false,
                 createdAt = now,
                 updatedAt = now
             )
         )
     }
 
-    override suspend fun setEnabled(id: Long, enabled: Boolean) {
-        dao.setEnabled(id, enabled, System.currentTimeMillis())
+    override suspend fun setEnabledExclusive(userId: Long, id: Long, enabled: Boolean) {
+        dao.setEnabledExclusive(
+            userId = userId,
+            id = id,
+            enabled = enabled,
+            updatedAt = System.currentTimeMillis()
+        )
     }
 
     override suspend fun setVolume(id: Long, volume: Float) {
-        dao.setVolume(id, volume.coerceIn(0f, 1f), System.currentTimeMillis())
+        dao.setVolume(
+            id = id,
+            volume = volume.coerceIn(0f, 2f),
+            updatedAt = System.currentTimeMillis()
+        )
     }
 
     override suspend fun delete(id: Long) {

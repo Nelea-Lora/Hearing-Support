@@ -35,8 +35,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -157,8 +160,11 @@ fun SituationsScreen(
                             onToggleEnabled = { enabled ->
                                 vm.setEnabled(item.id, enabled)
                             },
-                            onVolumeChange = { volume ->
-                                vm.setVolume(item.id, volume)
+                            onVolumePreview = { volume ->
+                                vm.previewVolume(item.id, volume)
+                            },
+                            onVolumeCommit = { volume ->
+                                vm.saveVolume(item.id, volume)
                             },
                             onOpenSpecialWords = {
                                 onOpenSpecialWords(item.id)
@@ -222,10 +228,17 @@ fun SituationsScreen(
 private fun SituationCard(
     item: SituationCardUi,
     onToggleEnabled: (Boolean) -> Unit,
-    onVolumeChange: (Float) -> Unit,
+    onVolumePreview: (Float) -> Unit,
+    onVolumeCommit: (Float) -> Unit,
     onOpenSpecialWords: () -> Unit,
     onDelete: () -> Unit
 ) {
+    var sliderValue by remember(item.id) { mutableFloatStateOf(item.volume) }
+
+    LaunchedEffect(item.volume) {
+        sliderValue = item.volume
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
@@ -273,16 +286,22 @@ private fun SituationCard(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "Общая громкость ${ (item.volume * 100f).roundToInt() }%",
+                        text = "Общая громкость ${(sliderValue * 100f).roundToInt()}%",
                         style = MaterialTheme.typography.bodyLarge,
                         color = Color(0xFF111111)
                     )
                 }
 
                 Slider(
-                    value = item.volume,
-                    onValueChange = onVolumeChange,
-                    valueRange = 0f..1f
+                    value = sliderValue,
+                    onValueChange = {
+                        sliderValue = it
+                        onVolumePreview(it)
+                    },
+                    onValueChangeFinished = {
+                        onVolumeCommit(sliderValue)
+                    },
+                    valueRange = 0f..2f
                 )
             }
 
