@@ -68,6 +68,7 @@ fun WordSettingsRoute(
     val context = LocalContext.current
     val items by vm.items.collectAsStateWithLifecycle()
     var pendingMessageId by rememberSaveable { mutableLongStateOf(-1L) }
+    WordSettingsMessageEffect(vm)
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()

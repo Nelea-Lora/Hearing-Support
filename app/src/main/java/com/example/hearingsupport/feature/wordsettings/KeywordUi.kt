@@ -8,5 +8,6 @@ data class KeywordUi(
     val boostDurationMs: Long,
     val notifyMode: Int,
     val notifyVibrate: Boolean,
+    val situationId: Long?,
     val createdAt: Long
 )
