@@ -179,6 +179,7 @@ class ListeningService : Service() {
 
             try {
                 engineRef.start(if (filterEnabled) cachedProfile else emptyList())
+                realtimeServiceState.setRunning(true)
                 applyOutputGain()
             } catch (_: SecurityException) {
                 realtimeServiceState.setRunning(false)

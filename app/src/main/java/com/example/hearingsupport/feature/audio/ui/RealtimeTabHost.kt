@@ -5,10 +5,10 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.hearingsupport.feature.audio.AudioProcessingViewModel
 
 @Composable
@@ -16,9 +16,9 @@ fun RealtimeTabHost(
     vm: AudioProcessingViewModel
 ) {
     val context = LocalContext.current
-    val isRealtimeOn by vm.isRealtimeOn.collectAsState()
-    val isFilterOn by vm.isRealtimeFilterOn.collectAsState()
-    val userProfile by vm.userProfile.collectAsState()
+    val isRealtimeOn by vm.isRealtimeOn.collectAsStateWithLifecycle()
+    val isFilterOn by vm.isRealtimeFilterOn.collectAsStateWithLifecycle()
+    val userProfile by vm.userProfile.collectAsStateWithLifecycle()
 
     fun hasMicPermission(): Boolean {
         return ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -31,8 +31,9 @@ fun RealtimeTabHost(
     }
 
     fun toggleRealtime() {
-        if (isRealtimeOn) vm.setRealtimeOn(false)
-        else {
+        if (isRealtimeOn) {
+            vm.setRealtimeOn(false)
+        } else {
             if (hasMicPermission()) vm.setRealtimeOn(true)
             else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }

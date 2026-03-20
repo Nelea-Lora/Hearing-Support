@@ -134,14 +134,25 @@ class RealtimeAudioEngine(
 
     fun stop() {
         running.set(false)
+
+        try {
+            record?.stop()
+        } catch (_: IllegalStateException) {
+        }
+
+        try {
+            track?.pause()
+            track?.flush()
+            track?.stop()
+        } catch (_: IllegalStateException) {
+        }
+
         thread?.join(400)
         thread = null
 
-        record?.stop()
         record?.release()
         record = null
 
-        track?.stop()
         track?.release()
         track = null
 
