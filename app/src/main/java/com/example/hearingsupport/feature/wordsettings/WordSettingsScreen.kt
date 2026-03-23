@@ -67,7 +67,10 @@ fun WordSettingsRoute(
 ) {
     val context = LocalContext.current
     val items by vm.items.collectAsStateWithLifecycle()
+    val isDictionaryMode = vm.isDictionaryMode()
+    val currentSituationId = vm.getCurrentSituationId()
     var pendingMessageId by rememberSaveable { mutableLongStateOf(-1L) }
+
     WordSettingsMessageEffect(vm)
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -79,10 +82,23 @@ fun WordSettingsRoute(
             vm.setAlertOption(id, WordAlertOption.MESSAGE)
         }
     }
+
     WordSettingsScreen(
         onOpenDrawer = onOpenDrawer,
+        title = if (isDictionaryMode) "Настройка слов" else "Слова карточки",
+        subtitle = if (isDictionaryMode) {
+            "Персональные настройки слов для детекции"
+        } else {
+            "Слова для выбранной карточки"
+        },
         items = items,
-        onAddPhrase = vm::addPhrase,
+        onAddPhrase = { phrase ->
+            if (isDictionaryMode) {
+                vm.addPhraseToDictionary(phrase)
+            } else {
+                vm.addPhraseToSituation(phrase, currentSituationId)
+            }
+        },
         onDelete = vm::delete,
         onGainChange = vm::setGainDb,
         onAlertOptionChange = { id, option ->
@@ -106,9 +122,12 @@ fun WordSettingsRoute(
         }
     )
 }
+
 @Composable
 fun WordSettingsScreen(
     onOpenDrawer: () -> Unit,
+    title: String,
+    subtitle: String,
     items: List<KeywordUi>,
     onAddPhrase: (String) -> Unit,
     onDelete: (Long) -> Unit,
@@ -164,12 +183,12 @@ fun WordSettingsScreen(
                         .padding(start = 54.dp, end = 14.dp)
                 ) {
                     Text(
-                        text = "Настройка слов",
+                        text = title,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                         color = Color.White
                     )
                     Text(
-                        text = "Персональные настройки слов для детекции",
+                        text = subtitle,
                         style = MaterialTheme.typography.bodyLarge,
                         color = Color.White.copy(alpha = 0.78f)
                     )
@@ -178,112 +197,88 @@ fun WordSettingsScreen(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            LazyColumn(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 520.dp)
-                    .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .widthIn(max = 520.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(28.dp),
-                        color = Color.White.copy(alpha = 0.96f),
-                        tonalElevation = 2.dp
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 18.dp, vertical = 20.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                text = "Какие слова нужно отслеживать",
-                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                color = Color(0xFF111111),
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = "Эти слова будут переданы в словарь распознавания",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = Color(0xFF111111).copy(alpha = 0.55f),
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
+                OutlinedTextField(
+                    value = newWord,
+                    onValueChange = { newWord = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    label = { Text("Новое слово") }
+                )
 
-                item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(28.dp),
-                        color = Color.White.copy(alpha = 0.96f),
-                        tonalElevation = 2.dp
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 18.dp, vertical = 18.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            OutlinedTextField(
-                                value = newWord,
-                                onValueChange = { newWord = it },
-                                singleLine = true,
-                                shape = RoundedCornerShape(22.dp),
-                                placeholder = { Text("Добавить новое слово...") },
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            Surface(
-                                shape = RoundedCornerShape(18.dp),
-                                color = Color(0xFF111111),
-                                modifier = Modifier.size(56.dp)
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        val w = newWord.trim()
-                                        if (w.isNotEmpty()) {
-                                            onAddPhrase(w)
-                                            newWord = ""
-                                        }
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Add,
-                                        contentDescription = null,
-                                        tint = Color.White
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                items(items, key = { it.id }) { item ->
-                    WordCard(
-                        item = item,
-                        onGainChange = { onGainChange(item.id, it) },
-                        onAlertOptionChange = { onAlertOptionChange(item.id, it) },
-                        onDelete = { deleteTarget = item }
+                Button(
+                    onClick = {
+                        onAddPhrase(newWord)
+                        newWord = ""
+                    },
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF111111),
+                        contentColor = Color.White
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = null
                     )
                 }
+            }
 
-                item {
-                    Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(18.dp))
+
+            if (items.isEmpty()) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp),
+                    shape = RoundedCornerShape(26.dp),
+                    color = Color.White.copy(alpha = 0.96f),
+                    tonalElevation = 2.dp
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 28.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Список пока пуст",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color(0xFF111111).copy(alpha = 0.65f),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(items, key = { it.id }) { item ->
+                        WordCard(
+                            item = item,
+                            onGainChange = { onGainChange(item.id, it) },
+                            onAlertOptionChange = { onAlertOptionChange(item.id, it) },
+                            onDelete = { deleteTarget = item }
+                        )
+                    }
                 }
             }
         }
 
-        if (deleteTarget != null) {
-            val target = deleteTarget!!
+        deleteTarget?.let { target ->
             AlertDialog(
                 onDismissRequest = { deleteTarget = null },
-                title = { Text("Удалить слово?") },
-                text = { Text(target.phrase) },
+                title = { Text("Удалить слово") },
+                text = { Text("Удалить \"${target.phrase}\"?") },
                 confirmButton = {
                     Button(
                         onClick = {
@@ -294,10 +289,14 @@ fun WordSettingsScreen(
                             containerColor = Color(0xFF111111),
                             contentColor = Color.White
                         )
-                    ) { Text("Удалить") }
+                    ) {
+                        Text("Удалить")
+                    }
                 },
                 dismissButton = {
-                    TextButton(onClick = { deleteTarget = null }) { Text("Отмена") }
+                    TextButton(onClick = { deleteTarget = null }) {
+                        Text("Отмена")
+                    }
                 }
             )
         }

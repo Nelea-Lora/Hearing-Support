@@ -34,44 +34,30 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-
-data class ContactUi(
-    val id: Long,
-    val name: String,
-    val phone: String
-)
+import androidx.hilt.navigation.compose.hiltViewModel
 
 @Composable
 fun ContactsScreen(
     onOpenDrawer: () -> Unit,
-    onCall: (String) -> Unit = {}
+    viewModel: ContactsViewModel = hiltViewModel()
 ) {
-    val contacts = remember {
-        mutableStateListOf(
-            ContactUi(1L, "Иван Петров", "+373 69 123 456"),
-            ContactUi(2L, "Мария Иванова", "+373 68 555 001"),
-            ContactUi(3L, "Сервис/Поддержка", "+373 22 000 000")
-        )
-    }
+    val contacts by viewModel.contacts.collectAsState()
 
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var newName by rememberSaveable { mutableStateOf("") }
     var newPhone by rememberSaveable { mutableStateOf("") }
-
     var deleteTarget by rememberSaveable { mutableStateOf<ContactUi?>(null) }
 
     Box(
@@ -152,11 +138,11 @@ fun ContactsScreen(
                     .widthIn(max = 520.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(contacts, key = { it.id }) { c ->
+                items(contacts, key = { it.id }) { contact ->
                     ContactCard(
-                        contact = c,
-                        onCall = { onCall(c.phone) },
-                        onDelete = { deleteTarget = c }
+                        contact = contact,
+                        onCall = { viewModel.startCall(contact.id) },
+                        onDelete = { deleteTarget = contact }
                     )
                 }
             }
@@ -187,12 +173,7 @@ fun ContactsScreen(
                 confirmButton = {
                     Button(
                         onClick = {
-                            val name = newName.trim()
-                            val phone = newPhone.trim()
-                            if (name.isNotEmpty() && phone.isNotEmpty()) {
-                                val nextId = (contacts.maxOfOrNull { it.id } ?: 0L) + 1L
-                                contacts.add(ContactUi(nextId, name, phone))
-                            }
+                            viewModel.addContact(newName, newPhone)
                             newName = ""
                             newPhone = ""
                             showAddDialog = false
@@ -201,7 +182,9 @@ fun ContactsScreen(
                             containerColor = Color(0xFF111111),
                             contentColor = Color.White
                         )
-                    ) { Text("Добавить") }
+                    ) {
+                        Text("Добавить")
+                    }
                 },
                 dismissButton = {
                     TextButton(
@@ -210,7 +193,9 @@ fun ContactsScreen(
                             newPhone = ""
                             showAddDialog = false
                         }
-                    ) { Text("Отмена") }
+                    ) {
+                        Text("Отмена")
+                    }
                 }
             )
         }
@@ -220,21 +205,25 @@ fun ContactsScreen(
             AlertDialog(
                 onDismissRequest = { deleteTarget = null },
                 title = { Text("Удалить контакт?") },
-                text = { Text("${target.name}\n${target.phone}") },
+                text = { Text("${target.name}\n${target.email}") },
                 confirmButton = {
                     Button(
                         onClick = {
-                            contacts.removeAll { it.id == target.id }
+                            viewModel.deleteContact(target.id)
                             deleteTarget = null
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF111111),
                             contentColor = Color.White
                         )
-                    ) { Text("Удалить") }
+                    ) {
+                        Text("Удалить")
+                    }
                 },
                 dismissButton = {
-                    TextButton(onClick = { deleteTarget = null }) { Text("Отмена") }
+                    TextButton(onClick = { deleteTarget = null }) {
+                        Text("Отмена")
+                    }
                 }
             )
         }
@@ -286,7 +275,7 @@ private fun ContactCard(
                         color = Color(0xFF111111)
                     )
                     Text(
-                        text = contact.phone,
+                        text = contact.email,
                         style = MaterialTheme.typography.bodyLarge,
                         color = Color(0xFF111111).copy(alpha = 0.55f)
                     )
@@ -309,4 +298,3 @@ private fun ContactCard(
         }
     }
 }
-

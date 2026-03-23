@@ -31,6 +31,9 @@ class AudioProcessingViewModel @Inject constructor(
     private val _userProfile = MutableStateFlow<List<EqBandUi>>(emptyList())
     val userProfile: StateFlow<List<EqBandUi>> = _userProfile.asStateFlow()
 
+    private val _hasHearingTestResult = MutableStateFlow(false)
+    val hasHearingTestResult: StateFlow<Boolean> = _hasHearingTestResult.asStateFlow()
+
     private val _uploadPreset = MutableStateFlow(EqPreset.Off)
     val uploadPreset: StateFlow<EqPreset> = _uploadPreset.asStateFlow()
     val isRealtimeOn: StateFlow<Boolean> = realtimeServiceState.isRunning
@@ -51,6 +54,7 @@ class AudioProcessingViewModel @Inject constructor(
                 if (userId != null) {
                     val domainProfile = profileRepository.getProfile(userId)
                     _userProfile.value = domainProfile.map { it.toUi() }
+                    _hasHearingTestResult.value = domainProfile.isNotEmpty()
 
                     activeSituationJob = viewModelScope.launch {
                         situationRepository.observeActive(userId).collect { situation ->
@@ -69,6 +73,7 @@ class AudioProcessingViewModel @Inject constructor(
                     }
                 } else {
                     _userProfile.value = emptyList()
+                    _hasHearingTestResult.value = false
                     _activeSituation.value = null
                     serviceController.setSituationVolume(1f)
                 }
@@ -90,12 +95,18 @@ class AudioProcessingViewModel @Inject constructor(
     }
 
     fun toggleRealtimeFilter() {
+        if (!_hasHearingTestResult.value) return
+
         val next = !_isRealtimeFilterOn.value
         _isRealtimeFilterOn.value = next
-        if (isRealtimeOn.value) serviceController.setFilterEnabled(next)
+        if (isRealtimeOn.value) {
+            serviceController.setFilterEnabled(next)
+        }
     }
 
     fun setRealtimeOn(on: Boolean) {
+        if (on && !_hasHearingTestResult.value) return
+
         if (on) {
             serviceController.start()
             serviceController.setFilterEnabled(_isRealtimeFilterOn.value)

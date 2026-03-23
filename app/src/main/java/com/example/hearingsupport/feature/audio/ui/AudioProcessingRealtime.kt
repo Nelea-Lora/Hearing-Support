@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,12 +19,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +43,10 @@ fun RealtimeTab(
     onToggle: () -> Unit,
     isFilterOn: Boolean,
     onFilterToggle: () -> Unit,
-    filterEnabled: Boolean
+    filterEnabled: Boolean,
+    hasHearingTestResult: Boolean,
+    onOpenHearingTest: () -> Unit,
+    onOpenWordSettings: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -83,15 +87,19 @@ fun RealtimeTab(
             )
 
             Surface(
-                color = Color(0xFF111111),
-                shape = RoundedCornerShape(999.dp)
+                color = if (hasHearingTestResult) Color(0xFF111111) else Color(0xFF999999),
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.clickable(
+                    enabled = hasHearingTestResult,
+                    onClick = onToggle
+                )
             ) {
                 Box(
                     modifier = Modifier.size(140.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Mic,
+                        imageVector = if (isRealtimeOn) Icons.Outlined.Stop else Icons.Outlined.Mic,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier
@@ -102,38 +110,40 @@ fun RealtimeTab(
             }
 
             Text(
-                text = if (isRealtimeOn) "Обработка звука активна" else "Нажмите для начала обработки",
+                text = if (isRealtimeOn) {
+                    "Нажмите на значок микрофона, чтобы остановить обработку"
+                } else {
+                    "Нажмите на значок микрофона для начала обработки"
+                },
                 color = Color(0xFF6B6B6B),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 320.dp)
             )
 
-            Button(
-                onClick = onToggle,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(28.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isRealtimeOn) Color.White else Color(0xFF111111),
-                    contentColor = if (isRealtimeOn) Color(0xFF111111) else Color.White
-                )
-            ) {
-                Icon(
-                    imageVector = if (isRealtimeOn) Icons.Outlined.Stop else Icons.Outlined.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.size(10.dp))
+            if (!hasHearingTestResult) {
                 Text(
-                    text = if (isRealtimeOn) "Остановить обработку" else "Включить обработку",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                    text = "Перед включением обработки необходимо пройти тест слуха",
+                    color = Color(0xFFB00020),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = 320.dp)
                 )
+
+                OutlinedButton(
+                    onClick = onOpenHearingTest,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(28.dp)
+                ) {
+                    Text("Перейти к тесту слуха")
+                }
             }
+
             Button(
                 onClick = onFilterToggle,
-                enabled = filterEnabled,
+                enabled = filterEnabled && hasHearingTestResult,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -145,7 +155,16 @@ fun RealtimeTab(
                     disabledContentColor = Color(0xFF111111).copy(alpha = 0.6f)
                 )
             ) {
-                Text(if (isFilterOn) "Фильтр: ВКЛ (мой профиль)" else "Фильтр: ВЫКЛ (чистый звук)")
+                Text(if (isFilterOn) "Профиль слуха выключен" else "Профиль слуха включён")
+            }
+            OutlinedButton(
+                onClick = onOpenWordSettings,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(28.dp)
+            ) {
+                Text("Перейти к настройке слов")
             }
         }
     }

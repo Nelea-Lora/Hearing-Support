@@ -30,6 +30,7 @@ import com.example.hearingsupport.feature.profile.ProfileScreen
 import com.example.hearingsupport.feature.situations.SituationsScreen
 import com.example.hearingsupport.feature.welcome.WelcomeScreen
 import com.example.hearingsupport.feature.wordsettings.WordSettingsRoute
+import com.example.hearingsupport.feature.wordsettings.WordSettingsViewModel
 
 @Composable
 fun AppNavHost(
@@ -118,8 +119,11 @@ fun AppNavHost(
             )
         }
 
-        composable(Routes.Audio) { AudioProcessingScreen(
-            onOpenDrawer = onOpenDrawer
+        composable(Routes.Audio) {
+            AudioProcessingScreen(
+                onOpenDrawer = onOpenDrawer,
+                onOpenHearingTest = { navController.navigate(Routes.HearingTest) },
+                onOpenWordSettings = { navController.navigate(Routes.WordSettings) }
             )
         }
         composable(Routes.Situations) {
@@ -132,7 +136,14 @@ fun AppNavHost(
         }
         composable(Routes.Calendar) { CalendarScreen(onOpenDrawer = onOpenDrawer) }
         composable(Routes.Contacts) { ContactsScreen(onOpenDrawer = onOpenDrawer) }
-        composable(Routes.WordSettings) { WordSettingsRoute(onOpenDrawer = onOpenDrawer) }
+        composable(Routes.WordSettings) { backStackEntry ->
+            val vm: WordSettingsViewModel = hiltViewModel(backStackEntry)
+
+            WordSettingsRoute(
+                onOpenDrawer = onOpenDrawer,
+                vm = vm
+            )
+        }
         composable(
             route = "${Routes.SituationWords}/{situationId}",
             arguments = listOf(
@@ -140,8 +151,13 @@ fun AppNavHost(
                     type = NavType.LongType
                 }
             )
-        ) {
-            WordSettingsRoute(onOpenDrawer = onOpenDrawer)
+        ) { backStackEntry ->
+            val vm: WordSettingsViewModel = hiltViewModel(backStackEntry)
+
+            WordSettingsRoute(
+                onOpenDrawer = onOpenDrawer,
+                vm = vm
+            )
         }
         composable(Routes.StyleChoice) {
             UserTypeScreen(

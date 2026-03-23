@@ -13,15 +13,21 @@ import com.example.hearingsupport.feature.audio.AudioProcessingViewModel
 
 @Composable
 fun RealtimeTabHost(
-    vm: AudioProcessingViewModel
+    vm: AudioProcessingViewModel,
+    onOpenHearingTest: () -> Unit,
+    onOpenWordSettings: () -> Unit
 ) {
     val context = LocalContext.current
     val isRealtimeOn by vm.isRealtimeOn.collectAsStateWithLifecycle()
     val isFilterOn by vm.isRealtimeFilterOn.collectAsStateWithLifecycle()
     val userProfile by vm.userProfile.collectAsStateWithLifecycle()
+    val hasHearingTestResult by vm.hasHearingTestResult.collectAsStateWithLifecycle()
 
     fun hasMicPermission(): Boolean {
-        return ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
     }
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
@@ -31,11 +37,16 @@ fun RealtimeTabHost(
     }
 
     fun toggleRealtime() {
+        if (!hasHearingTestResult) return
+
         if (isRealtimeOn) {
             vm.setRealtimeOn(false)
         } else {
-            if (hasMicPermission()) vm.setRealtimeOn(true)
-            else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            if (hasMicPermission()) {
+                vm.setRealtimeOn(true)
+            } else {
+                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
         }
     }
 
@@ -44,6 +55,9 @@ fun RealtimeTabHost(
         onToggle = { toggleRealtime() },
         isFilterOn = isFilterOn,
         onFilterToggle = { vm.toggleRealtimeFilter() },
-        filterEnabled = userProfile.isNotEmpty()
+        filterEnabled = userProfile.isNotEmpty(),
+        hasHearingTestResult = hasHearingTestResult,
+        onOpenHearingTest = onOpenHearingTest,
+        onOpenWordSettings = onOpenWordSettings
     )
 }

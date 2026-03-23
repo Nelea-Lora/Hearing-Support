@@ -1,5 +1,6 @@
 package com.example.hearingsupport.feature.wordsettings
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.hearingsupport.domain.repository.KeywordItem
@@ -23,8 +24,11 @@ import javax.inject.Inject
 @HiltViewModel
 class WordSettingsViewModel @Inject constructor(
     private val repo: KeywordRepository,
-    private val sessionRepository: SessionRepository
+    private val sessionRepository: SessionRepository,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+
+    private val currentSituationId: Long? = savedStateHandle.get<Long>("situationId")
 
     private val _messages = MutableSharedFlow<String>()
     val messages: SharedFlow<String> = _messages
@@ -33,11 +37,23 @@ class WordSettingsViewModel @Inject constructor(
         sessionRepository.currentUserId
             .filterNotNull()
             .flatMapLatest { userId ->
-                repo.observe(userId).map { list -> list.map { it.toUi() } }
+                repo.observe(userId).map { list ->
+                    list
+                        .filter { it.situationId == currentSituationId }
+                        .map { it.toUi() }
+                }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun addPhrase(phrase: String) {
+        addPhraseToSituation(phrase, currentSituationId)
+    }
+
+    fun addPhraseToDictionary(phrase: String) {
+        addPhraseToSituation(phrase, null)
+    }
+
+    fun addPhraseToSituation(phrase: String, situationId: Long?) {
         val p = normalizePhrase(phrase)
         if (p.isBlank()) {
             viewModelScope.launch {
@@ -46,7 +62,9 @@ class WordSettingsViewModel @Inject constructor(
             return
         }
 
-        val exists = items.value.any { normalizePhrase(it.phrase) == p }
+        val exists = items.value.any {
+            normalizePhrase(it.phrase) == p && it.situationId == situationId
+        }
         if (exists) {
             viewModelScope.launch {
                 _messages.emit("Такое слово уже добавлено")
@@ -68,7 +86,7 @@ class WordSettingsViewModel @Inject constructor(
                 notifyMode = 1,
                 notifyVibrate = true,
                 notifySoundUri = null,
-                situationId = null,
+                situationId = situationId,
                 createdAt = now,
                 updatedAt = now
             )
@@ -126,7 +144,7 @@ class WordSettingsViewModel @Inject constructor(
             notifyMode = notifyMode,
             notifyVibrate = notifyVibrate,
             notifySoundUri = null,
-            situationId = null,
+            situationId = situationId,
             createdAt = createdAt,
             updatedAt = now
         )
@@ -153,5 +171,13 @@ class WordSettingsViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    fun isDictionaryMode(): Boolean {
+        return currentSituationId == null
+    }
+
+    fun getCurrentSituationId(): Long? {
+        return currentSituationId
     }
 }

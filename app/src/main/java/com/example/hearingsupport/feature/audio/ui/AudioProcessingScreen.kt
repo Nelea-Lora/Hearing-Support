@@ -17,13 +17,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.hearingsupport.ui.shell.MainScreen
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.hearingsupport.feature.audio.AudioProcessingViewModel
+import com.example.hearingsupport.ui.shell.MainScreen
 
 @Composable
 fun AudioProcessingScreen(
-    onOpenDrawer: () -> Unit
+    onOpenDrawer: () -> Unit,
+    onOpenHearingTest: () -> Unit,
+    onOpenWordSettings: () -> Unit
 ) {
     val vm: AudioProcessingViewModel = hiltViewModel()
     var tab by rememberSaveable { mutableStateOf(AudioTab.Upload) }
@@ -58,7 +60,11 @@ fun AudioProcessingScreen(
                 if (tab == AudioTab.Upload) {
                     UploadTabHost(vm)
                 } else {
-                    RealtimeTabHost(vm)
+                    RealtimeTabHost(
+                        vm = vm,
+                        onOpenHearingTest = onOpenHearingTest,
+                        onOpenWordSettings = onOpenWordSettings
+                    )
                 }
             }
         }
