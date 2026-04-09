@@ -1,0 +1,11 @@
+package com.example.hearingsupport.feature.call
+
+data class CallUiState(
+    val callId: String? = null,
+    val peerUserId: String? = null,
+    val peerName: String = "",
+    val direction: CallDirection? = null,
+    val status: CallStatus = CallStatus.IDLE,
+    val isMicEnabled: Boolean = true,
+    val error: String? = null
+)
