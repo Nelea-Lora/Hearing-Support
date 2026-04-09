@@ -6,7 +6,7 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [UserEntity::class, HearingTestEntity::class, HearingThresholdEntity::class,
         UserHearingProfileEntity::class, KeywordEntity::class, SituationEntity::class, ContactEntity::class],
-    version = 7
+    version = 10
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
