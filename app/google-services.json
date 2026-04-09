@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "705491116941",
+    "project_id": "hearing-support",
+    "storage_bucket": "hearing-support.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:705491116941:android:3277de2a8db4dbc4c813c4",
+        "android_client_info": {
+          "package_name": "com.example.hearingsupport"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMrcBREMcX_EfgAoftUeUZ5U3nymdkQc4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
