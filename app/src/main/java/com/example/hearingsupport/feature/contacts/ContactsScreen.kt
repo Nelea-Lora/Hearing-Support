@@ -1,5 +1,8 @@
 package com.example.hearingsupport.feature.contacts
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,18 +51,66 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.hearingsupport.feature.call.CallStatus
 
 @Composable
 fun ContactsScreen(
     onOpenDrawer: () -> Unit,
+    onOpenActiveCall: () -> Unit,
     viewModel: ContactsViewModel = hiltViewModel()
 ) {
     val contacts by viewModel.contacts.collectAsState()
+    val message by viewModel.message.collectAsState()
+    val callState by viewModel.callState.collectAsState()
+    var pendingCallContactId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            pendingCallContactId?.let { contactId ->
+                viewModel.startCall(contactId)
+                pendingCallContactId = null
+            }
+        }
+    }
 
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var newName by rememberSaveable { mutableStateOf("") }
-    var newPhone by rememberSaveable { mutableStateOf("") }
+    var newEmail by rememberSaveable { mutableStateOf("") }
     var deleteTarget by rememberSaveable { mutableStateOf<ContactUi?>(null) }
+
+    LaunchedEffect(callState.callId, callState.status) {
+        if (
+            callState.callId != null &&
+            callState.status != CallStatus.IDLE &&
+            callState.status != CallStatus.ENDED &&
+            callState.status != CallStatus.ERROR
+        ) {
+            onOpenActiveCall()
+        }
+    }
+
+    LaunchedEffect(message) {
+        if (message == "Контакт добавлен") {
+            showAddDialog = false
+            newName = ""
+            newEmail = ""
+        }
+    }
+
+    if (message != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.clearMessage() },
+            title = { Text("Сообщение") },
+            text = { Text(message.orEmpty()) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.clearMessage() }) {
+                    Text("OK")
+                }
+            }
+        )
+    }
 
     Box(
         modifier = Modifier
@@ -141,7 +193,10 @@ fun ContactsScreen(
                 items(contacts, key = { it.id }) { contact ->
                     ContactCard(
                         contact = contact,
-                        onCall = { viewModel.startCall(contact.id) },
+                        onCall = {
+                            pendingCallContactId = contact.id
+                            launcher.launch(Manifest.permission.RECORD_AUDIO)
+                        },
                         onDelete = { deleteTarget = contact }
                     )
                 }
@@ -162,10 +217,10 @@ fun ContactsScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
-                            value = newPhone,
-                            onValueChange = { newPhone = it },
+                            value = newEmail,
+                            onValueChange = { newEmail = it },
                             singleLine = true,
-                            label = { Text("Номер") },
+                            label = { Text("Почта") },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -173,10 +228,10 @@ fun ContactsScreen(
                 confirmButton = {
                     Button(
                         onClick = {
-                            viewModel.addContact(newName, newPhone)
-                            newName = ""
-                            newPhone = ""
-                            showAddDialog = false
+                            viewModel.addContact(
+                                name = newName,
+                                email = newEmail
+                            )
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF111111),
@@ -190,7 +245,7 @@ fun ContactsScreen(
                     TextButton(
                         onClick = {
                             newName = ""
-                            newPhone = ""
+                            newEmail = ""
                             showAddDialog = false
                         }
                     ) {
