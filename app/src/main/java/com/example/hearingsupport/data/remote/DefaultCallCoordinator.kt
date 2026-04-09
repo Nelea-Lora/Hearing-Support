@@ -9,6 +9,7 @@ import com.example.hearingsupport.domain.repository.CallSignalingRepository
 import com.example.hearingsupport.feature.call.CallDirection
 import com.example.hearingsupport.feature.call.CallStatus
 import com.example.hearingsupport.feature.call.CallUiState
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,7 +28,7 @@ import kotlin.math.abs
 class DefaultCallCoordinator @Inject constructor(
     private val signalingRepository: CallSignalingRepository,
     private val agoraCallManager: AgoraCallManager,
-    private val authSessionProvider: AuthSessionProvider
+    private val authSessionProvider: AuthSessionProvider,
 ) : CallCoordinator {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -39,6 +40,7 @@ class DefaultCallCoordinator @Inject constructor(
     private var observeIncomingJob: Job? = null
     private var observeAgoraJob: Job? = null
     private var joinedCallId: String? = null
+    private val suppressedCallIds = ConcurrentHashMap.newKeySet<String>()
 
     init {
         observeAgoraJob = scope.launch {
@@ -111,6 +113,11 @@ class DefaultCallCoordinator @Inject constructor(
         peerName: String,
         offerSdp: String
     ) {
+        if (suppressedCallIds.contains(callId)) {
+            markCallAsEnded(callId)
+            return
+        }
+
         val currentUserId = authSessionProvider.currentUserId()
         if (currentUserId.isNullOrBlank()) {
             _uiState.value = CallUiState(
@@ -244,27 +251,6 @@ class DefaultCallCoordinator @Inject constructor(
         }
     }
 
-//    private suspend fun joinAgoraIfNeeded(session: SignalingSession, currentUserId: String) {
-//        if (joinedCallId == session.callId) {
-//            return
-//        }
-//
-//        if (session.channelName.isBlank()) {
-//            _uiState.value = _uiState.value.copy(
-//                status = CallStatus.ERROR,
-//                error = "Пустой channelName"
-//            )
-//            return
-//        }
-//
-//        agoraCallManager.joinCall(
-//            channelName = session.channelName,
-//            token = session.agoraToken,
-//            uid = toAgoraUid(currentUserId)
-//        )
-//
-//        joinedCallId = session.callId
-//    }
     private suspend fun joinAgoraIfNeeded(session: SignalingSession, currentUserId: String) {
         if (joinedCallId == session.callId) return
 
@@ -310,6 +296,15 @@ class DefaultCallCoordinator @Inject constructor(
     private fun resolveAgoraUid(userId: String): Int {
         val tempChannel = BuildConfig.AGORA_TEMP_CHANNEL.trim()
         return if (tempChannel.isNotEmpty()) 0 else toAgoraUid(userId)
+    }
+
+    private fun markCallAsEnded(callId: String?) {
+        val current = _uiState.value
+        _uiState.value = current.copy(
+            callId = callId ?: current.callId,
+            status = CallStatus.ENDED,
+            error = null
+        )
     }
 
     private fun toAgoraUid(userId: String): Int {

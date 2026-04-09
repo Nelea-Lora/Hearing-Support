@@ -26,4 +26,10 @@ interface ContactsDao {
         userId: String,
         email: String
     ): ContactEntity?
+
+    @Query("SELECT * FROM contacts WHERE ownerUserId = :ownerUserId AND userId = :userId LIMIT 1")
+    suspend fun getByOwnerAndUserId(
+        ownerUserId: String,
+        userId: String
+    ): ContactEntity?
 }

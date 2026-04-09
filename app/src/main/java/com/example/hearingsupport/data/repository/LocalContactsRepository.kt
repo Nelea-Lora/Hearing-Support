@@ -53,6 +53,20 @@ class LocalContactsRepository @Inject constructor(
         }
     }
 
+    override suspend fun getByUserId(ownerUserId: String, userId: String): ContactModel? {
+        return contactsDao.getByOwnerAndUserId(
+            ownerUserId = ownerUserId,
+            userId = userId
+        )?.let {
+            ContactModel(
+                id = it.id,
+                userId = it.userId,
+                name = it.name,
+                email = it.email
+            )
+        }
+    }
+
     override suspend fun deleteContact(ownerUserId: String, id: Long) {
         contactsDao.deleteById(id, ownerUserId)
     }
