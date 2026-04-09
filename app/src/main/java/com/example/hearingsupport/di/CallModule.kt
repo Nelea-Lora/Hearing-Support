@@ -1,9 +1,9 @@
 package com.example.hearingsupport.di
 
 import com.example.hearingsupport.data.auth.FirebaseAuthSessionProvider
+import com.example.hearingsupport.data.remote.AppAwareCallCoordinator
 import com.example.hearingsupport.data.remote.DefaultAgoraCallManager
-import com.example.hearingsupport.data.remote.DefaultIncomingCallNotifier
-import com.example.hearingsupport.data.remote.ReliableCallCoordinator
+import com.example.hearingsupport.data.remote.LocalizedIncomingCallNotifier
 import com.example.hearingsupport.data.repository.FirestoreCallSignalingRepository
 import com.example.hearingsupport.data.repository.FirestoreUsersDirectoryRepository
 import com.example.hearingsupport.domain.call.AgoraCallManager
@@ -45,7 +45,7 @@ abstract class CallBindModule {
     @Binds
     @Singleton
     abstract fun bindCallCoordinator(
-        impl: ReliableCallCoordinator
+        impl: AppAwareCallCoordinator
     ): CallCoordinator
 
     @Binds
@@ -73,7 +73,8 @@ abstract class CallBindModule {
     ): AgoraCallManager
 
     @Binds
+    @Singleton
     abstract fun bindIncomingCallNotifier(
-        impl: DefaultIncomingCallNotifier
+        impl: LocalizedIncomingCallNotifier
     ): IncomingCallNotifier
 }

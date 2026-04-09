@@ -20,10 +20,10 @@ import com.example.hearingsupport.feature.auth.AuthViewModel
 import com.example.hearingsupport.feature.auth.LoginScreen
 import com.example.hearingsupport.feature.auth.RegisterScreen
 import com.example.hearingsupport.feature.calendar.CalendarScreen
-import com.example.hearingsupport.feature.call.ActiveCallRoute
 import com.example.hearingsupport.feature.call.ActiveCallViewModel
 import com.example.hearingsupport.feature.call.CallDirection
 import com.example.hearingsupport.feature.call.CallStatus
+import com.example.hearingsupport.feature.call.LocalizedActiveCallRoute
 import com.example.hearingsupport.feature.contacts.ContactsScreen
 import com.example.hearingsupport.feature.hearingtest.HearingTestResultsScreen
 import com.example.hearingsupport.feature.hearingtest.HearingTestScreen
@@ -35,12 +35,15 @@ import com.example.hearingsupport.feature.situations.SituationsScreen
 import com.example.hearingsupport.feature.welcome.WelcomeScreen
 import com.example.hearingsupport.feature.wordsettings.WordSettingsRoute
 import com.example.hearingsupport.feature.wordsettings.WordSettingsViewModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun AppNavHost(
     navController: NavHostController,
     onOpenDrawer: () -> Unit,
     startDestination: String,
+    openActiveCallRequests: Flow<Int>,
     modifier: Modifier = Modifier
 ) {
     val authVm: AuthViewModel = hiltViewModel()
@@ -73,6 +76,18 @@ fun AppNavHost(
     LaunchedEffect(authState.isLoggedIn) {
         if (authState.isLoggedIn) {
             callVm.startIncomingObserver()
+        }
+    }
+
+    LaunchedEffect(openActiveCallRequests) {
+        openActiveCallRequests.collectLatest { requestCount ->
+            if (requestCount <= 0) {
+                return@collectLatest
+            }
+            callVm.startIncomingObserver()
+            navController.navigate(Routes.ActiveCall) {
+                launchSingleTop = true
+            }
         }
     }
 
@@ -221,7 +236,7 @@ fun AppNavHost(
         }
 
         composable(Routes.ActiveCall) {
-            ActiveCallRoute(
+            LocalizedActiveCallRoute(
                 onBackAfterEnd = {
                     navController.popBackStack()
                 }

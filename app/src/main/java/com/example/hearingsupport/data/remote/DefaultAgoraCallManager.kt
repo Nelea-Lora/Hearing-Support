@@ -240,10 +240,6 @@ class DefaultAgoraCallManager @Inject constructor(
 //        currentChannelName = channelName
 //    }
     override suspend fun joinCall(channelName: String, token: String?, uid: Int) {
-        if (!isAudioProcessingEnabled.value) {
-            callPlaybackAudioProcessor.setEnabled(true)
-        }
-
         val engine = ensureRtcEngine()
 
         if (channelName.length >= 64) {

@@ -32,7 +32,7 @@ class CallPlaybackAudioProcessor @Inject constructor(
     private val eqController = EqController()
     private val lock = Any()
 
-    private val _isEnabled = MutableStateFlow(true)
+    private val _isEnabled = MutableStateFlow(false)
     val isEnabled: StateFlow<Boolean> = _isEnabled.asStateFlow()
 
     private var cachedProfile: List<EqBandUi> = emptyList()

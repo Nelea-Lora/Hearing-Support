@@ -16,6 +16,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.hearingsupport.domain.call.IncomingCallNotifier
+import com.example.hearingsupport.feature.call.CallNotificationIntent
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,22 +29,32 @@ class DefaultIncomingCallNotifier @Inject constructor(
     private val notificationManager = NotificationManagerCompat.from(context)
     private val vibrationPattern = longArrayOf(0, 400, 250, 400, 250, 700)
 
-    override fun showIncomingCall(callId: String, callerName: String) {
-        createChannel()
+    override fun showIncomingCall(callId: String, callerName: String, showNotification: Boolean) {
         startVibration()
+
+        if (!showNotification) {
+            notificationManager.cancel(NOTIFICATION_ID)
+            return
+        }
+
+        createChannel()
 
         val launchIntent = context.packageManager
             .getLaunchIntentForPackage(context.packageName)
             ?.apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra("open_active_call", true)
-                putExtra("call_id", callId)
+                flags = (
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    )
+                putExtra(CallNotificationIntent.EXTRA_OPEN_ACTIVE_CALL, true)
+                putExtra(CallNotificationIntent.EXTRA_CALL_ID, callId)
             }
 
         val pendingIntent = launchIntent?.let {
             PendingIntent.getActivity(
                 context,
-                1001,
+                NOTIFICATION_ID,
                 it,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
