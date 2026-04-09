@@ -60,4 +60,8 @@ class LocalUserRepository @Inject constructor(
             email = email.trim().lowercase()
         )
     }
+
+    override suspend fun existsByEmail(email: String): Boolean {
+        return userDao.findByEmail(email.trim().lowercase()) != null
+    }
 }

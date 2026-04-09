@@ -15,4 +15,5 @@ object Routes {
     const val Profile = "profile"
     const val HearingTestResults = "hearing_test_results"
     const val SituationWords = "situation_words"
+    const val ActiveCall = "active_call"
 }

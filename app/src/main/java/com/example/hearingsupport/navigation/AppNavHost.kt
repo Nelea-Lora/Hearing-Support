@@ -20,6 +20,10 @@ import com.example.hearingsupport.feature.auth.AuthViewModel
 import com.example.hearingsupport.feature.auth.LoginScreen
 import com.example.hearingsupport.feature.auth.RegisterScreen
 import com.example.hearingsupport.feature.calendar.CalendarScreen
+import com.example.hearingsupport.feature.call.ActiveCallScreen
+import com.example.hearingsupport.feature.call.ActiveCallViewModel
+import com.example.hearingsupport.feature.call.CallDirection
+import com.example.hearingsupport.feature.call.CallStatus
 import com.example.hearingsupport.feature.contacts.ContactsScreen
 import com.example.hearingsupport.feature.hearingtest.HearingTestResultsScreen
 import com.example.hearingsupport.feature.hearingtest.HearingTestScreen
@@ -41,7 +45,11 @@ fun AppNavHost(
 ) {
     val authVm: AuthViewModel = hiltViewModel()
     val audioVm: AudioProfileViewModel = hiltViewModel()
+    val callVm: ActiveCallViewModel = hiltViewModel()
+
     val authState by authVm.state.collectAsState()
+    val callState by callVm.uiState.collectAsState()
+
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
@@ -61,6 +69,26 @@ fun AppNavHost(
             }
         }
     }
+
+    LaunchedEffect(authState.isLoggedIn) {
+        if (authState.isLoggedIn) {
+            callVm.startIncomingObserver()
+        }
+    }
+
+    LaunchedEffect(callState.callId, callState.status, callState.direction, currentRoute) {
+        if (
+            !callState.callId.isNullOrBlank() &&
+            callState.direction == CallDirection.INCOMING &&
+            callState.status == CallStatus.RINGING &&
+            currentRoute != Routes.ActiveCall
+        ) {
+            navController.navigate(Routes.ActiveCall) {
+                launchSingleTop = true
+            }
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -126,6 +154,7 @@ fun AppNavHost(
                 onOpenWordSettings = { navController.navigate(Routes.WordSettings) }
             )
         }
+
         composable(Routes.Situations) {
             SituationsScreen(
                 onOpenDrawer = onOpenDrawer,
@@ -134,8 +163,22 @@ fun AppNavHost(
                 }
             )
         }
-        composable(Routes.Calendar) { CalendarScreen(onOpenDrawer = onOpenDrawer) }
-        composable(Routes.Contacts) { ContactsScreen(onOpenDrawer = onOpenDrawer) }
+
+        composable(Routes.Calendar) {
+            CalendarScreen(onOpenDrawer = onOpenDrawer)
+        }
+
+        composable(Routes.Contacts) {
+            ContactsScreen(
+                onOpenDrawer = { navController.popBackStack() },
+                onOpenActiveCall = {
+                    navController.navigate(Routes.ActiveCall) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
         composable(Routes.WordSettings) { backStackEntry ->
             val vm: WordSettingsViewModel = hiltViewModel(backStackEntry)
 
@@ -144,6 +187,7 @@ fun AppNavHost(
                 vm = vm
             )
         }
+
         composable(
             route = "${Routes.SituationWords}/{situationId}",
             arguments = listOf(
@@ -159,6 +203,7 @@ fun AppNavHost(
                 vm = vm
             )
         }
+
         composable(Routes.StyleChoice) {
             UserTypeScreen(
                 onBack = { navController.popBackStack() },
@@ -171,6 +216,14 @@ fun AppNavHost(
                     navController.navigate(Routes.Home) {
                         popUpTo(Routes.StyleChoice) { inclusive = true }
                     }
+                }
+            )
+        }
+
+        composable(Routes.ActiveCall) {
+            ActiveCallScreen(
+                onBackAfterEnd = {
+                    navController.popBackStack()
                 }
             )
         }

@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    id("com.google.gms.google-services")
+    kotlin("kapt")
 }
 
 android {
@@ -18,6 +20,9 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "AGORA_APP_ID", "\"63422d685fe1445ca1b775046fb1e665\"")
+        buildConfigField("String", "AGORA_TEMP_TOKEN", "\"007eJxTYLjLXtLG6ZIf+71S96S38snZzY4Z5k5dCfx5gV/2Bps9vqvAYGZsYmSUYmZhmpZqaGJimpxomGRubmpgYpaWZJhqZmZak3E9syGQkeHc7YksjAwQCOLzMaSk5ubHJyfm5MQX5efnMjAAADB2Is8=\"")
+        buildConfigField("String", "AGORA_TEMP_CHANNEL", "\"demo_call_room\"")
     }
 
     buildTypes {
@@ -38,6 +43,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -73,4 +79,10 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
+
+    implementation(platform("com.google.firebase:firebase-bom:34.11.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+
+    implementation("io.agora.rtc:voice-sdk:4.6.1")
 }

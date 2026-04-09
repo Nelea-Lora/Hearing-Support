@@ -1,0 +1,319 @@
+package com.example.hearingsupport.data.remote
+
+import android.util.Log
+import com.example.hearingsupport.BuildConfig
+import com.example.hearingsupport.domain.call.AgoraCallManager
+import com.example.hearingsupport.domain.call.AuthSessionProvider
+import com.example.hearingsupport.domain.call.CallCoordinator
+import com.example.hearingsupport.domain.repository.CallSignalingRepository
+import com.example.hearingsupport.feature.call.CallDirection
+import com.example.hearingsupport.feature.call.CallStatus
+import com.example.hearingsupport.feature.call.CallUiState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.math.abs
+
+@Singleton
+class DefaultCallCoordinator @Inject constructor(
+    private val signalingRepository: CallSignalingRepository,
+    private val agoraCallManager: AgoraCallManager,
+    private val authSessionProvider: AuthSessionProvider
+) : CallCoordinator {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val _uiState = MutableStateFlow(CallUiState())
+    override val uiState: StateFlow<CallUiState> = _uiState.asStateFlow()
+
+    private var observeCallJob: Job? = null
+    private var observeIncomingJob: Job? = null
+    private var observeAgoraJob: Job? = null
+    private var joinedCallId: String? = null
+
+    init {
+        observeAgoraJob = scope.launch {
+            agoraCallManager.connectionState.collectLatest { state ->
+                val current = _uiState.value
+                _uiState.value = current.copy(status = state)
+
+                val callId = current.callId
+                if (!callId.isNullOrBlank()) {
+                    when (state) {
+                        CallStatus.CONNECTING -> signalingRepository.updateStatus(callId, "connecting")
+                        CallStatus.CONNECTED -> signalingRepository.updateStatus(callId, "connected")
+                        CallStatus.ERROR -> signalingRepository.updateStatus(callId, "error")
+                        CallStatus.ENDED -> signalingRepository.updateStatus(callId, "ended")
+                        else -> Unit
+                    }
+                }
+            }
+        }
+    }
+
+    override suspend fun startOutgoingCall(calleeUserId: String, calleeName: String) {
+        val callerUserId = authSessionProvider.currentUserId()
+        val callerName = authSessionProvider.currentDisplayName().orEmpty()
+
+        if (callerUserId.isNullOrBlank()) {
+            _uiState.value = CallUiState(
+                status = CallStatus.ERROR,
+                error = "Пользователь не авторизован"
+            )
+            return
+        }
+
+        if (calleeUserId.isBlank()) {
+            _uiState.value = CallUiState(
+                status = CallStatus.ERROR,
+                error = "У контакта нет userId"
+            )
+            return
+        }
+
+        val channelName = resolveChannelName(callerUserId, calleeUserId)
+
+        val callId = signalingRepository.createOutgoingCall(
+            callerUserId = callerUserId,
+            calleeUserId = calleeUserId,
+            callerName = callerName,
+            channelName = channelName,
+            agoraToken = BuildConfig.AGORA_TEMP_TOKEN
+        )
+
+        joinedCallId = null
+
+        _uiState.value = CallUiState(
+            callId = callId,
+            peerUserId = calleeUserId,
+            peerName = calleeName,
+            direction = CallDirection.OUTGOING,
+            status = CallStatus.RINGING,
+            isMicEnabled = true,
+            error = null
+        )
+
+        observeCall(callId)
+    }
+
+    override suspend fun acceptIncomingCall(
+        callId: String,
+        peerUserId: String,
+        peerName: String,
+        offerSdp: String
+    ) {
+        val currentUserId = authSessionProvider.currentUserId()
+        if (currentUserId.isNullOrBlank()) {
+            _uiState.value = CallUiState(
+                status = CallStatus.ERROR,
+                error = "Пользователь не авторизован"
+            )
+            return
+        }
+
+        val session = signalingRepository.observeSession(callId).first()
+        if (session == null) {
+            _uiState.value = CallUiState(
+                status = CallStatus.ERROR,
+                error = "Сессия звонка не найдена"
+            )
+            return
+        }
+
+        _uiState.value = CallUiState(
+            callId = callId,
+            peerUserId = peerUserId,
+            peerName = peerName,
+            direction = CallDirection.INCOMING,
+            status = CallStatus.CONNECTING,
+            isMicEnabled = true,
+            error = null
+        )
+
+        signalingRepository.updateStatus(callId, "accepted")
+        observeCall(callId)
+        joinAgoraIfNeeded(session, currentUserId)
+    }
+
+    override fun toggleMic() {
+        val newMicState = !_uiState.value.isMicEnabled
+        agoraCallManager.setMicEnabled(newMicState)
+        _uiState.value = _uiState.value.copy(isMicEnabled = newMicState)
+    }
+
+    override fun hangUp() {
+        val callId = _uiState.value.callId
+
+        agoraCallManager.hangUp()
+        joinedCallId = null
+
+        if (!callId.isNullOrBlank()) {
+            scope.launch {
+                signalingRepository.endCall(callId)
+            }
+        }
+
+        _uiState.value = _uiState.value.copy(status = CallStatus.ENDED)
+    }
+
+    private fun observeCall(callId: String) {
+        observeCallJob?.cancel()
+        observeCallJob = scope.launch {
+            signalingRepository.observeSession(callId).collectLatest { session ->
+                handleSessionUpdate(session)
+            }
+        }
+    }
+
+    private suspend fun handleSessionUpdate(session: SignalingSession?) {
+        if (session == null) {
+            _uiState.value = _uiState.value.copy(
+                status = CallStatus.ERROR,
+                error = "Сессия звонка не найдена"
+            )
+            return
+        }
+
+        val mappedStatus = when (session.status.lowercase()) {
+            "ringing" -> CallStatus.RINGING
+            "accepted" -> CallStatus.CONNECTING
+            "connecting" -> CallStatus.CONNECTING
+            "connected" -> CallStatus.CONNECTED
+            "ended" -> CallStatus.ENDED
+            "rejected" -> CallStatus.ENDED
+            "error" -> CallStatus.ERROR
+            else -> _uiState.value.status
+        }
+
+        _uiState.value = _uiState.value.copy(
+            callId = session.callId,
+            status = mappedStatus
+        )
+
+        val currentUserId = authSessionProvider.currentUserId()
+        if (!currentUserId.isNullOrBlank()) {
+            if (
+                session.status.equals("accepted", ignoreCase = true) ||
+                session.status.equals("connecting", ignoreCase = true) ||
+                session.status.equals("connected", ignoreCase = true)
+            ) {
+                joinAgoraIfNeeded(session, currentUserId)
+            }
+        }
+
+        if (
+            session.status.equals("ended", ignoreCase = true) ||
+            session.status.equals("rejected", ignoreCase = true)
+        ) {
+            agoraCallManager.hangUp()
+            joinedCallId = null
+        }
+    }
+
+    override fun startIncomingObserver() {
+        val currentUserId = authSessionProvider.currentUserId() ?: return
+
+        observeIncomingJob?.cancel()
+        observeIncomingJob = scope.launch {
+            signalingRepository.observeIncomingCalls(currentUserId).collectLatest { calls ->
+                val incoming = calls.firstOrNull() ?: return@collectLatest
+
+                if (_uiState.value.callId == incoming.callId && _uiState.value.status != CallStatus.ENDED) {
+                    return@collectLatest
+                }
+
+                _uiState.value = CallUiState(
+                    callId = incoming.callId,
+                    peerUserId = incoming.callerUserId,
+                    peerName = incoming.callerName.ifBlank { "Входящий вызов" },
+                    direction = CallDirection.INCOMING,
+                    status = CallStatus.RINGING,
+                    isMicEnabled = true,
+                    error = null
+                )
+            }
+        }
+    }
+
+//    private suspend fun joinAgoraIfNeeded(session: SignalingSession, currentUserId: String) {
+//        if (joinedCallId == session.callId) {
+//            return
+//        }
+//
+//        if (session.channelName.isBlank()) {
+//            _uiState.value = _uiState.value.copy(
+//                status = CallStatus.ERROR,
+//                error = "Пустой channelName"
+//            )
+//            return
+//        }
+//
+//        agoraCallManager.joinCall(
+//            channelName = session.channelName,
+//            token = session.agoraToken,
+//            uid = toAgoraUid(currentUserId)
+//        )
+//
+//        joinedCallId = session.callId
+//    }
+    private suspend fun joinAgoraIfNeeded(session: SignalingSession, currentUserId: String) {
+        if (joinedCallId == session.callId) return
+
+        if (session.channelName.isBlank()) {
+            _uiState.value = _uiState.value.copy(
+                status = CallStatus.ERROR,
+                error = "Пустой channelName"
+            )
+            return
+        }
+
+        val resolvedUid = resolveAgoraUid(currentUserId)
+
+        try {
+            Log.d(
+                "AGORA_DEBUG",
+                "joinAgoraIfNeeded callId=${session.callId} channel=${session.channelName} uid=$resolvedUid tokenEmpty=${session.agoraToken.isNullOrBlank()}"
+            )
+            agoraCallManager.joinCall(
+                channelName = session.channelName,
+                token = session.agoraToken,
+                uid = resolvedUid
+            )
+            joinedCallId = session.callId
+        } catch (e: Exception) {
+            _uiState.value = _uiState.value.copy(
+                status = CallStatus.ERROR,
+                error = e.message ?: "Не удалось подключиться к каналу"
+            )
+        }
+    }
+
+    private fun buildChannelName(a: String, b: String): String {
+        val sorted = listOf(a, b).sorted()
+        return "call_${sorted[0]}_${sorted[1]}"
+    }
+
+    private fun resolveChannelName(a: String, b: String): String {
+        val tempChannel = BuildConfig.AGORA_TEMP_CHANNEL.trim()
+        return if (tempChannel.isNotEmpty()) tempChannel else buildChannelName(a, b)
+    }
+
+    private fun resolveAgoraUid(userId: String): Int {
+        val tempChannel = BuildConfig.AGORA_TEMP_CHANNEL.trim()
+        return if (tempChannel.isNotEmpty()) 0 else toAgoraUid(userId)
+    }
+
+    private fun toAgoraUid(userId: String): Int {
+        val hash = userId.hashCode()
+        return if (hash == Int.MIN_VALUE) 0 else abs(hash)
+    }
+}
