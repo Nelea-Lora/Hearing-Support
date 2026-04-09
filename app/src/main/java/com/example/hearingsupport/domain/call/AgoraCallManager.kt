@@ -5,7 +5,9 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface AgoraCallManager {
     val connectionState: StateFlow<CallStatus>
+    val isAudioProcessingEnabled: StateFlow<Boolean>
     suspend fun joinCall(channelName: String, token: String?, uid: Int)
     fun setMicEnabled(enabled: Boolean)
+    fun setAudioProcessingEnabled(enabled: Boolean)
     fun hangUp()
 }

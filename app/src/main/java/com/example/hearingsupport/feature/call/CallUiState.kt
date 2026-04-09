@@ -7,5 +7,6 @@ data class CallUiState(
     val direction: CallDirection? = null,
     val status: CallStatus = CallStatus.IDLE,
     val isMicEnabled: Boolean = true,
+    val isAudioProcessingEnabled: Boolean = true,
     val error: String? = null
 )

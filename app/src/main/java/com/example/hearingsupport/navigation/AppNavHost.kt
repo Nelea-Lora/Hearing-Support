@@ -20,7 +20,7 @@ import com.example.hearingsupport.feature.auth.AuthViewModel
 import com.example.hearingsupport.feature.auth.LoginScreen
 import com.example.hearingsupport.feature.auth.RegisterScreen
 import com.example.hearingsupport.feature.calendar.CalendarScreen
-import com.example.hearingsupport.feature.call.ActiveCallScreen
+import com.example.hearingsupport.feature.call.ActiveCallRoute
 import com.example.hearingsupport.feature.call.ActiveCallViewModel
 import com.example.hearingsupport.feature.call.CallDirection
 import com.example.hearingsupport.feature.call.CallStatus
@@ -221,7 +221,7 @@ fun AppNavHost(
         }
 
         composable(Routes.ActiveCall) {
-            ActiveCallScreen(
+            ActiveCallRoute(
                 onBackAfterEnd = {
                     navController.popBackStack()
                 }

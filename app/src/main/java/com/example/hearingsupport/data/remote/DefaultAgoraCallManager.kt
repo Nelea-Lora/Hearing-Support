@@ -8,9 +8,12 @@ import com.example.hearingsupport.feature.call.CallStatus
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.agora.rtc2.ChannelMediaOptions
 import io.agora.rtc2.Constants
+import io.agora.rtc2.IAudioFrameObserver
 import io.agora.rtc2.IRtcEngineEventHandler
 import io.agora.rtc2.RtcEngine
 import io.agora.rtc2.RtcEngineConfig
+import io.agora.rtc2.audio.AudioParams
+import java.nio.ByteBuffer
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,16 +22,25 @@ import kotlinx.coroutines.flow.asStateFlow
 
 @Singleton
 class DefaultAgoraCallManager @Inject constructor(
-    @ApplicationContext context: Context
+    @ApplicationContext context: Context,
+    private val callPlaybackAudioProcessor: CallPlaybackAudioProcessor
 ) : AgoraCallManager {
 
     private val appContext = context
 
     private val _connectionState = MutableStateFlow(CallStatus.IDLE)
     override val connectionState: StateFlow<CallStatus> = _connectionState.asStateFlow()
+    override val isAudioProcessingEnabled: StateFlow<Boolean> = callPlaybackAudioProcessor.isEnabled
 
     private var rtcEngine: RtcEngine? = null
     private var currentChannelName: String? = null
+    private var audioFrameObserverRegistered = false
+    @Volatile
+    private var lastBeforeMixingFrameAtMs = 0L
+    @Volatile
+    private var hasLoggedBeforeMixingSource = false
+    @Volatile
+    private var hasLoggedPlaybackFallbackSource = false
 
     private val eventHandler = object : IRtcEngineEventHandler() {
         override fun onJoinChannelSuccess(channel: String?, uid: Int, elapsed: Int) {
@@ -97,6 +109,113 @@ class DefaultAgoraCallManager @Inject constructor(
 //        }
     }
 
+    private val audioFrameObserver = object : IAudioFrameObserver {
+        override fun onRecordAudioFrame(
+            channelId: String?,
+            type: Int,
+            samplesPerSec: Int,
+            bytesPerSample: Int,
+            channels: Int,
+            samplesPerChannel: Int,
+            buffer: ByteBuffer?,
+            renderTimeMs: Long,
+            avsyncType: Int
+        ): Boolean = true
+
+        override fun onPlaybackAudioFrame(
+            channelId: String?,
+            type: Int,
+            samplesPerSec: Int,
+            bytesPerSample: Int,
+            channels: Int,
+            samplesPerChannel: Int,
+            buffer: ByteBuffer?,
+            renderTimeMs: Long,
+            avsyncType: Int
+        ): Boolean {
+            val now = System.currentTimeMillis()
+            if (now - lastBeforeMixingFrameAtMs < BEFORE_MIXING_PRIORITY_WINDOW_MS) {
+                return true
+            }
+            if (!hasLoggedPlaybackFallbackSource) {
+                Log.d("AGORA_DEBUG", "Using playback audio frame fallback for processed call audio")
+                hasLoggedPlaybackFallbackSource = true
+            }
+            callPlaybackAudioProcessor.onPlaybackAudioFrame(
+                samplesPerSec = samplesPerSec,
+                bytesPerSample = bytesPerSample,
+                channels = channels,
+                samplesPerChannel = samplesPerChannel,
+                buffer = buffer
+            )
+            return true
+        }
+
+        override fun onMixedAudioFrame(
+            channelId: String?,
+            type: Int,
+            samplesPerSec: Int,
+            bytesPerSample: Int,
+            channels: Int,
+            samplesPerChannel: Int,
+            buffer: ByteBuffer?,
+            renderTimeMs: Long,
+            avsyncType: Int
+        ): Boolean = true
+
+        override fun onEarMonitoringAudioFrame(
+            type: Int,
+            samplesPerSec: Int,
+            bytesPerSample: Int,
+            channels: Int,
+            samplesPerChannel: Int,
+            buffer: ByteBuffer?,
+            renderTimeMs: Long,
+            avsyncType: Int
+        ): Boolean = true
+
+        override fun onPlaybackAudioFrameBeforeMixing(
+            channelId: String?,
+            uid: Int,
+            type: Int,
+            samplesPerSec: Int,
+            bytesPerSample: Int,
+            channels: Int,
+            samplesPerChannel: Int,
+            buffer: ByteBuffer?,
+            renderTimeMs: Long,
+            avsyncType: Int,
+            rtpTimestamp: Int,
+            ntpTimestampMs: Long
+        ): Boolean {
+            lastBeforeMixingFrameAtMs = System.currentTimeMillis()
+            if (!hasLoggedBeforeMixingSource) {
+                Log.d("AGORA_DEBUG", "Using before-mixing audio frames for processed call audio")
+                hasLoggedBeforeMixingSource = true
+            }
+            callPlaybackAudioProcessor.onPlaybackAudioFrame(
+                samplesPerSec = samplesPerSec,
+                bytesPerSample = bytesPerSample,
+                channels = channels,
+                samplesPerChannel = samplesPerChannel,
+                buffer = buffer
+            )
+            return true
+        }
+
+        override fun getObservedAudioFramePosition(): Int {
+            return Constants.POSITION_PLAYBACK or POSITION_BEFORE_MIXING
+        }
+
+        override fun getRecordAudioParams(): AudioParams = playbackAudioParams()
+
+        override fun getPlaybackAudioParams(): AudioParams = playbackAudioParams()
+
+        override fun getMixedAudioParams(): AudioParams = playbackAudioParams()
+
+        override fun getEarMonitoringAudioParams(): AudioParams = playbackAudioParams()
+    }
+
 //    override suspend fun joinCall(channelName: String, token: String?, uid: Int) {
 //        val engine = ensureRtcEngine()
 //
@@ -121,6 +240,10 @@ class DefaultAgoraCallManager @Inject constructor(
 //        currentChannelName = channelName
 //    }
     override suspend fun joinCall(channelName: String, token: String?, uid: Int) {
+        if (!isAudioProcessingEnabled.value) {
+            callPlaybackAudioProcessor.setEnabled(true)
+        }
+
         val engine = ensureRtcEngine()
 
         if (channelName.length >= 64) {
@@ -163,10 +286,24 @@ class DefaultAgoraCallManager @Inject constructor(
         rtcEngine?.muteLocalAudioStream(!enabled)
     }
 
+    override fun setAudioProcessingEnabled(enabled: Boolean) {
+        callPlaybackAudioProcessor.setEnabled(enabled)
+        if (enabled) {
+            callPlaybackAudioProcessor.warmUpProfile()
+        }
+        rtcEngine?.let { applyPlaybackMode(it, enabled) }
+    }
+
     override fun hangUp() {
+        rtcEngine?.let { applyPlaybackMode(it, false) }
+        callPlaybackAudioProcessor.release()
         rtcEngine?.leaveChannel()
         rtcEngine = null
         currentChannelName = null
+        audioFrameObserverRegistered = false
+        lastBeforeMixingFrameAtMs = 0L
+        hasLoggedBeforeMixingSource = false
+        hasLoggedPlaybackFallbackSource = false
         RtcEngine.destroy()
         _connectionState.value = CallStatus.ENDED
     }
@@ -194,7 +331,39 @@ class DefaultAgoraCallManager @Inject constructor(
         engine.enableAudio()
         engine.setChannelProfile(Constants.CHANNEL_PROFILE_COMMUNICATION)
         engine.setClientRole(Constants.CLIENT_ROLE_BROADCASTER)
+        val observerResult = engine.registerAudioFrameObserver(audioFrameObserver)
+        audioFrameObserverRegistered = observerResult == 0
+        Log.d("AGORA_DEBUG", "registerAudioFrameObserver result=$observerResult")
+        applyPlaybackMode(engine, isAudioProcessingEnabled.value)
+        callPlaybackAudioProcessor.warmUpProfile()
         rtcEngine = engine
         return engine
+    }
+
+    private fun applyPlaybackMode(engine: RtcEngine, processedPlaybackEnabled: Boolean) {
+        val canUseProcessedPlayback = processedPlaybackEnabled && audioFrameObserverRegistered
+        val volume = if (canUseProcessedPlayback) 0 else 100
+        val result = engine.adjustPlaybackSignalVolume(volume)
+        Log.d(
+            "AGORA_DEBUG",
+            "adjustPlaybackSignalVolume enabled=$processedPlaybackEnabled active=$canUseProcessedPlayback volume=$volume result=$result"
+        )
+        if (!canUseProcessedPlayback) {
+            callPlaybackAudioProcessor.release()
+        }
+    }
+
+    private fun playbackAudioParams(): AudioParams {
+        return AudioParams(
+            16000,
+            1,
+            Constants.RAW_AUDIO_FRAME_OP_MODE_READ_ONLY,
+            512
+        )
+    }
+
+    private companion object {
+        const val POSITION_BEFORE_MIXING = 1 shl 3
+        const val BEFORE_MIXING_PRIORITY_WINDOW_MS = 1_000L
     }
 }

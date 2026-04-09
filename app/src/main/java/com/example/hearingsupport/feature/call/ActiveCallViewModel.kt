@@ -38,6 +38,10 @@ class ActiveCallViewModel @Inject constructor(
         callCoordinator.toggleMic()
     }
 
+    fun toggleAudioProcessing() {
+        callCoordinator.toggleAudioProcessing()
+    }
+
     fun hangUp() {
         callCoordinator.hangUp()
     }

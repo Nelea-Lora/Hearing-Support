@@ -60,6 +60,12 @@ class DefaultCallCoordinator @Inject constructor(
                 }
             }
         }
+
+        scope.launch {
+            agoraCallManager.isAudioProcessingEnabled.collectLatest { enabled ->
+                _uiState.value = _uiState.value.copy(isAudioProcessingEnabled = enabled)
+            }
+        }
     }
 
     override suspend fun startOutgoingCall(calleeUserId: String, calleeName: String) {
@@ -155,6 +161,12 @@ class DefaultCallCoordinator @Inject constructor(
         val newMicState = !_uiState.value.isMicEnabled
         agoraCallManager.setMicEnabled(newMicState)
         _uiState.value = _uiState.value.copy(isMicEnabled = newMicState)
+    }
+
+    override fun toggleAudioProcessing() {
+        val enabled = !_uiState.value.isAudioProcessingEnabled
+        agoraCallManager.setAudioProcessingEnabled(enabled)
+        _uiState.value = _uiState.value.copy(isAudioProcessingEnabled = enabled)
     }
 
     override fun hangUp() {
