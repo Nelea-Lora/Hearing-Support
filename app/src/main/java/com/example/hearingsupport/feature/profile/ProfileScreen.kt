@@ -1,4 +1,4 @@
-package com.example.hearingsupport.feature.profile
+﻿package com.example.hearingsupport.feature.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -23,7 +22,6 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -60,7 +58,6 @@ fun ProfileScreen(
     val uiState by profileVm.uiState.collectAsStateWithLifecycle()
 
     var isEditing by rememberSaveable { mutableStateOf(false) }
-
     var editName by rememberSaveable { mutableStateOf("") }
     var editEmail by rememberSaveable { mutableStateOf("") }
 
@@ -114,32 +111,12 @@ fun ProfileScreen(
                     )
                 }
 
-                Row(
-                    modifier = Modifier.align(Alignment.Center),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.14f),
-                        modifier = Modifier.size(54.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Outlined.Person,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = "Профиль пользователя",
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
-                    )
-                }
+                Text(
+                    text = PROFILE_HEADER_TITLE,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    modifier = Modifier.align(Alignment.Center)
+                )
             }
 
             Spacer(modifier = Modifier.height(18.dp))
@@ -162,18 +139,12 @@ fun ProfileScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
+                        Text(
+                            text = DETAILS_TITLE,
                             modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Person,
-                                contentDescription = null,
-                                tint = Color(0xFF111111).copy(alpha = 0.75f),
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = Color(0xFF111111)
+                        )
 
                         if (!isEditing) {
                             OutlinedButton(
@@ -186,13 +157,13 @@ fun ProfileScreen(
                             ) {
                                 Icon(imageVector = Icons.Outlined.Edit, contentDescription = null)
                                 Spacer(modifier = Modifier.size(10.dp))
-                                Text(text = "Редактировать")
+                                Text(text = EDIT_PROFILE_TEXT)
                             }
                         }
                     }
 
                     ProfileField(
-                        title = "Имя пользователя",
+                        title = USERNAME_TITLE,
                         icon = Icons.Outlined.Person,
                         value = if (isEditing) editName else uiState.username,
                         editable = isEditing,
@@ -200,25 +171,17 @@ fun ProfileScreen(
                     )
 
                     ProfileField(
-                        title = "Email",
+                        title = EMAIL_TITLE,
                         icon = Icons.Outlined.Email,
                         value = if (isEditing) editEmail else uiState.email,
                         editable = isEditing,
                         onChange = { editEmail = it }
                     )
 
-                    ProfileField(
-                        title = "Телефон",
-                        icon = Icons.Outlined.Phone,
-                        value = "Не указано",
-                        editable = false,
-                        onChange = {}
-                    )
-
                     ProfilePasswordField(
-                        title = "Пароль",
+                        title = PASSWORD_TITLE,
                         icon = Icons.Outlined.Lock,
-                        value = "••••••",
+                        value = PASSWORD_PLACEHOLDER,
                         editable = false,
                         onChange = {}
                     )
@@ -241,7 +204,7 @@ fun ProfileScreen(
                                 contentColor = Color.White
                             )
                         ) {
-                            Text("Сохранить")
+                            Text(SAVE_TEXT)
                         }
                     }
 
@@ -254,7 +217,7 @@ fun ProfileScreen(
                     ) {
                         Icon(imageVector = Icons.AutoMirrored.Outlined.Logout, contentDescription = null)
                         Spacer(modifier = Modifier.size(10.dp))
-                        Text("Выйти")
+                        Text(LOGOUT_TEXT)
                     }
                 }
             }
@@ -326,7 +289,7 @@ private fun ProfilePasswordField(
     editable: Boolean,
     onChange: (String) -> Unit
 ) {
-    val masked = remember(value) { "•".repeat(value.length.coerceAtLeast(6)) }
+    val masked = remember(value) { "\u2022".repeat(value.length.coerceAtLeast(6)) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -373,3 +336,16 @@ private fun ProfilePasswordField(
         }
     }
 }
+
+private const val PROFILE_HEADER_TITLE =
+    "\u041f\u0440\u043e\u0444\u0438\u043b\u044c \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044f"
+private const val DETAILS_TITLE = "\u041b\u0438\u0447\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435"
+private const val EDIT_PROFILE_TEXT =
+    "\u0420\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c"
+private const val USERNAME_TITLE =
+    "\u0418\u043c\u044f \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044f"
+private const val EMAIL_TITLE = "Email"
+private const val PASSWORD_TITLE = "\u041f\u0430\u0440\u043e\u043b\u044c"
+private const val PASSWORD_PLACEHOLDER = "secret"
+private const val SAVE_TEXT = "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c"
+private const val LOGOUT_TEXT = "\u0412\u044b\u0439\u0442\u0438"

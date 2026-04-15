@@ -1,4 +1,4 @@
-package com.example.hearingsupport.feature.contacts
+﻿package com.example.hearingsupport.feature.contacts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,8 +8,8 @@ import com.example.hearingsupport.domain.call.UsersDirectoryRepository
 import com.example.hearingsupport.domain.repository.ContactsRepository
 import com.example.hearingsupport.feature.call.CallUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -69,12 +69,12 @@ class ContactsViewModel @Inject constructor(
         val ownerUserId = authSessionProvider.currentUserId()
 
         if (trimmedEmail.isBlank()) {
-            _message.value = "Введите почту"
+            _message.value = ENTER_EMAIL_MESSAGE
             return
         }
 
         if (ownerUserId.isNullOrBlank()) {
-            _message.value = "Пользователь не авторизован"
+            _message.value = UNAUTHORIZED_MESSAGE
             return
         }
 
@@ -83,12 +83,12 @@ class ContactsViewModel @Inject constructor(
                 val remoteUser = usersDirectoryRepository.findUserByEmail(trimmedEmail)
 
                 if (remoteUser == null) {
-                    _message.value = "Пользователь не найден в системе"
+                    _message.value = USER_NOT_FOUND_MESSAGE
                     return@launch
                 }
 
                 if (remoteUser.userId == ownerUserId) {
-                    _message.value = "Нельзя добавить самого себя"
+                    _message.value = CANNOT_ADD_SELF_MESSAGE
                     return@launch
                 }
 
@@ -99,7 +99,7 @@ class ContactsViewModel @Inject constructor(
                 )
 
                 if (existing != null) {
-                    _message.value = "Контакт уже добавлен"
+                    _message.value = CONTACT_ALREADY_EXISTS_MESSAGE
                     return@launch
                 }
 
@@ -112,9 +112,9 @@ class ContactsViewModel @Inject constructor(
                     email = remoteUser.email
                 )
 
-                _message.value = "Контакт добавлен"
+                _message.value = CONTACT_ADDED_MESSAGE
             } catch (e: Exception) {
-                _message.value = e.message ?: "Не удалось добавить контакт"
+                _message.value = e.message ?: ADD_CONTACT_FAILED_MESSAGE
             }
         }
     }
@@ -122,7 +122,7 @@ class ContactsViewModel @Inject constructor(
     fun deleteContact(id: Long) {
         val ownerUserId = authSessionProvider.currentUserId()
         if (ownerUserId.isNullOrBlank()) {
-            _message.value = "Пользователь не авторизован"
+            _message.value = UNAUTHORIZED_MESSAGE
             return
         }
 
@@ -134,7 +134,7 @@ class ContactsViewModel @Inject constructor(
     fun startCall(contactId: Long) {
         val ownerUserId = authSessionProvider.currentUserId()
         if (ownerUserId.isNullOrBlank()) {
-            _message.value = "Пользователь не авторизован"
+            _message.value = UNAUTHORIZED_MESSAGE
             return
         }
 
@@ -143,7 +143,7 @@ class ContactsViewModel @Inject constructor(
             val calleeUserId = contact.userId
 
             if (calleeUserId.isBlank()) {
-                _message.value = "У контакта нет аккаунта в системе"
+                _message.value = CONTACT_WITHOUT_ACCOUNT_MESSAGE
                 return@launch
             }
 
@@ -158,3 +158,19 @@ class ContactsViewModel @Inject constructor(
         _message.value = null
     }
 }
+
+private const val ENTER_EMAIL_MESSAGE = "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043f\u043e\u0447\u0442\u0443"
+private const val UNAUTHORIZED_MESSAGE =
+    "\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u043d\u0435 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u043e\u0432\u0430\u043d"
+private const val USER_NOT_FOUND_MESSAGE =
+    "\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d \u0432 \u0441\u0438\u0441\u0442\u0435\u043c\u0435"
+private const val CANNOT_ADD_SELF_MESSAGE =
+    "\u041d\u0435\u043b\u044c\u0437\u044f \u0434\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0441\u0430\u043c\u043e\u0433\u043e \u0441\u0435\u0431\u044f"
+private const val CONTACT_ALREADY_EXISTS_MESSAGE =
+    "\u041a\u043e\u043d\u0442\u0430\u043a\u0442 \u0443\u0436\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d"
+private const val CONTACT_ADDED_MESSAGE =
+    "\u041a\u043e\u043d\u0442\u0430\u043a\u0442 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d"
+private const val ADD_CONTACT_FAILED_MESSAGE =
+    "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0434\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u043a\u043e\u043d\u0442\u0430\u043a\u0442"
+private const val CONTACT_WITHOUT_ACCOUNT_MESSAGE =
+    "\u0423 \u043a\u043e\u043d\u0442\u0430\u043a\u0442\u0430 \u043d\u0435\u0442 \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u0430 \u0432 \u0441\u0438\u0441\u0442\u0435\u043c\u0435"

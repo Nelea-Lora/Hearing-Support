@@ -185,7 +185,7 @@ fun AppNavHost(
 
         composable(Routes.Contacts) {
             ContactsScreen(
-                onOpenDrawer = { navController.popBackStack() },
+                onOpenDrawer = onOpenDrawer,
                 onOpenActiveCall = {
                     navController.navigate(Routes.ActiveCall) {
                         launchSingleTop = true

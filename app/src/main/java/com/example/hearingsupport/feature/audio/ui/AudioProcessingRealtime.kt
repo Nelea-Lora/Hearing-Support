@@ -1,4 +1,4 @@
-package com.example.hearingsupport.feature.audio.ui
+﻿package com.example.hearingsupport.feature.audio.ui
 
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Button
@@ -72,10 +73,43 @@ fun RealtimeTab(
                 )
                 Spacer(modifier = Modifier.size(10.dp))
                 Text(
-                    text = "Режим реального времени",
+                    text = REALTIME_TITLE,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = Color(0xFF111111)
                 )
+            }
+
+            if (!isRealtimeOn) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color(0xFFF5F5F5)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Headphones,
+                            contentDescription = null,
+                            tint = Color(0xFF111111),
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = HEADPHONES_HINT_TITLE,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = Color(0xFF111111)
+                            )
+                            Text(
+                                text = HEADPHONES_HINT_TEXT,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color(0xFF5F5F5F)
+                            )
+                        }
+                    }
+                }
             }
 
             val infinite = rememberInfiniteTransition(label = "mic")
@@ -110,11 +144,7 @@ fun RealtimeTab(
             }
 
             Text(
-                text = if (isRealtimeOn) {
-                    "Нажмите на значок микрофона, чтобы остановить обработку"
-                } else {
-                    "Нажмите на значок микрофона для начала обработки"
-                },
+                text = if (isRealtimeOn) STOP_HINT_TEXT else START_HINT_TEXT,
                 color = Color(0xFF6B6B6B),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
@@ -123,7 +153,7 @@ fun RealtimeTab(
 
             if (!hasHearingTestResult) {
                 Text(
-                    text = "Перед включением обработки необходимо пройти тест слуха",
+                    text = HEARING_TEST_REQUIRED_TEXT,
                     color = Color(0xFFB00020),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
@@ -137,7 +167,7 @@ fun RealtimeTab(
                         .height(52.dp),
                     shape = RoundedCornerShape(28.dp)
                 ) {
-                    Text("Перейти к тесту слуха")
+                    Text(OPEN_HEARING_TEST_TEXT)
                 }
             }
 
@@ -155,8 +185,9 @@ fun RealtimeTab(
                     disabledContentColor = Color(0xFF111111).copy(alpha = 0.6f)
                 )
             ) {
-                Text(if (isFilterOn) "Профиль слуха выключен" else "Профиль слуха включён")
+                Text(if (isFilterOn) FILTER_ENABLED_TEXT else FILTER_DISABLED_TEXT)
             }
+
             OutlinedButton(
                 onClick = onOpenWordSettings,
                 modifier = Modifier
@@ -164,8 +195,29 @@ fun RealtimeTab(
                     .height(52.dp),
                 shape = RoundedCornerShape(28.dp)
             ) {
-                Text("Перейти к настройке слов")
+                Text(OPEN_WORD_SETTINGS_TEXT)
             }
         }
     }
 }
+
+private const val REALTIME_TITLE =
+    "\u0420\u0435\u0436\u0438\u043c \u0440\u0435\u0430\u043b\u044c\u043d\u043e\u0433\u043e \u0432\u0440\u0435\u043c\u0435\u043d\u0438"
+private const val HEADPHONES_HINT_TITLE =
+    "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 \u043d\u0430\u0443\u0448\u043d\u0438\u043a\u0438"
+private const val HEADPHONES_HINT_TEXT =
+    "\u0414\u043b\u044f \u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u043e\u0439 \u0440\u0430\u0431\u043e\u0442\u044b \u043d\u0430\u0434\u0435\u043d\u044c\u0442\u0435 \u043d\u0430\u0443\u0448\u043d\u0438\u043a\u0438 \u043f\u0435\u0440\u0435\u0434 \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u0435\u043c \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0438 \u0437\u0432\u0443\u043a\u0430."
+private const val STOP_HINT_TEXT =
+    "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u0437\u043d\u0430\u0447\u043e\u043a \u043c\u0438\u043a\u0440\u043e\u0444\u043e\u043d\u0430, \u0447\u0442\u043e\u0431\u044b \u043e\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0443."
+private const val START_HINT_TEXT =
+    "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u0437\u043d\u0430\u0447\u043e\u043a \u043c\u0438\u043a\u0440\u043e\u0444\u043e\u043d\u0430, \u0447\u0442\u043e\u0431\u044b \u043d\u0430\u0447\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0443."
+private const val HEARING_TEST_REQUIRED_TEXT =
+    "\u041f\u0435\u0440\u0435\u0434 \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u0435\u043c \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0438 \u043d\u0435\u043e\u0431\u0445\u043e\u0434\u0438\u043c\u043e \u043f\u0440\u043e\u0439\u0442\u0438 \u0442\u0435\u0441\u0442 \u0441\u043b\u0443\u0445\u0430."
+private const val OPEN_HEARING_TEST_TEXT =
+    "\u041f\u0435\u0440\u0435\u0439\u0442\u0438 \u043a \u0442\u0435\u0441\u0442\u0443 \u0441\u043b\u0443\u0445\u0430"
+private const val FILTER_ENABLED_TEXT =
+    "\u041f\u0440\u043e\u0444\u0438\u043b\u044c \u0441\u043b\u0443\u0445\u0430 \u0432\u043a\u043b\u044e\u0447\u0451\u043d"
+private const val FILTER_DISABLED_TEXT =
+    "\u041f\u0440\u043e\u0444\u0438\u043b\u044c \u0441\u043b\u0443\u0445\u0430 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d"
+private const val OPEN_WORD_SETTINGS_TEXT =
+    "\u041f\u0435\u0440\u0435\u0439\u0442\u0438 \u043a \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0435 \u0441\u043b\u043e\u0432"

@@ -1,16 +1,20 @@
-package com.example.hearingsupport.feature.main
+﻿package com.example.hearingsupport.feature.main
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Tune
@@ -29,56 +33,57 @@ import com.example.hearingsupport.ui.shell.MainScreen
 
 @Composable
 fun HomeScreen(onOpenDrawer: () -> Unit) {
-    MainScreen(title = "Главная", onOpenDrawer = onOpenDrawer) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val scrollState = rememberScrollState()
+
+    MainScreen(title = HOME_TITLE, onOpenDrawer = onOpenDrawer) {
+        Column(
+            modifier = Modifier.verticalScroll(scrollState),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
             Surface(
-                modifier = Modifier.fillMaxWidth().height(150.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 180.dp),
                 shape = RoundedCornerShape(32.dp),
                 color = Color.Transparent
             ) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().height(150.dp),
-                    shape = RoundedCornerShape(32.dp),
-                    color = Color.Transparent
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xFF2B2B2B), Color(0xFFBFBFBF))
+                            )
+                        )
+                        .padding(20.dp),
+                    contentAlignment = Alignment.CenterStart
                 ) {
-                    androidx.compose.foundation.layout.Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(150.dp)
-                            .padding(0.dp)
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(Color(0xFF2B2B2B), Color(0xFFBFBFBF))
-                                )
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = APP_NAME,
+                            color = Color.White,
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = FontWeight.ExtraBold
                             )
-                            .padding(20.dp)
-                    ) {
-                        Column(modifier = Modifier.align(Alignment.CenterStart)) {
-                            Text(
-                                text = "Hearing Support",
-                                color = Color.White,
-                                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold)
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                text = "Начните с теста слуха — так приложение сможет подобрать подходящие параметры обработки звука.",
-                                color = Color.White.copy(alpha = 0.92f),
-                                modifier = Modifier.widthIn(max = 320.dp)
-                            )
-                        }
+                        )
+                        Text(
+                            text = HERO_TEXT,
+                            color = Color.White.copy(alpha = 0.92f),
+                            modifier = Modifier.widthIn(max = 320.dp)
+                        )
                     }
                 }
             }
 
             InfoCard(
-                title = "С чего начать",
-                text = "Сначала пройдите тест слуха. После него настройки станут точнее для речи, музыки и шумных мест.",
+                title = GETTING_STARTED_TITLE,
+                text = GETTING_STARTED_TEXT,
                 icon = Icons.Outlined.Info
             )
 
             InfoCard(
-                title = "Что даёт приложение",
-                text = "Помогает лучше разбирать речь в транспорте и кафе, снижает раздражающие шумы и делает звук более комфортным в течение дня.",
+                title = APP_BENEFITS_TITLE,
+                text = APP_BENEFITS_TEXT,
                 icon = Icons.Outlined.Tune
             )
         }
@@ -107,7 +112,7 @@ private fun InfoCard(
                 color = Color(0xFFF2F2F2),
                 modifier = Modifier.size(52.dp)
             ) {
-                androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
@@ -133,3 +138,15 @@ private fun InfoCard(
         }
     }
 }
+
+private const val HOME_TITLE = "\u0413\u043b\u0430\u0432\u043d\u0430\u044f"
+private const val APP_NAME = "Hearing Support"
+private const val HERO_TEXT =
+    "\u041d\u0430\u0447\u043d\u0438\u0442\u0435 \u0441 \u0442\u0435\u0441\u0442\u0430 \u0441\u043b\u0443\u0445\u0430, \u0447\u0442\u043e\u0431\u044b \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0441\u043c\u043e\u0433\u043b\u043e \u043f\u043e\u0434\u043e\u0431\u0440\u0430\u0442\u044c \u043f\u043e\u0434\u0445\u043e\u0434\u044f\u0449\u0438\u0435 \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0438 \u0437\u0432\u0443\u043a\u0430."
+private const val GETTING_STARTED_TITLE = "\u0421 \u0447\u0435\u0433\u043e \u043d\u0430\u0447\u0430\u0442\u044c"
+private const val GETTING_STARTED_TEXT =
+    "\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u043f\u0440\u043e\u0439\u0434\u0438\u0442\u0435 \u0442\u0435\u0441\u0442 \u0441\u043b\u0443\u0445\u0430. \u041f\u043e\u0441\u043b\u0435 \u043d\u0435\u0433\u043e \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0441\u0442\u0430\u043d\u0443\u0442 \u0442\u043e\u0447\u043d\u0435\u0435 \u0434\u043b\u044f \u0440\u0435\u0447\u0438, \u043c\u0443\u0437\u044b\u043a\u0438 \u0438 \u0448\u0443\u043c\u043d\u044b\u0445 \u043c\u0435\u0441\u0442."
+private const val APP_BENEFITS_TITLE =
+    "\u0427\u0442\u043e \u0434\u0430\u0451\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435"
+private const val APP_BENEFITS_TEXT =
+    "\u041f\u043e\u043c\u043e\u0433\u0430\u0435\u0442 \u043b\u0443\u0447\u0448\u0435 \u0440\u0430\u0437\u0431\u0438\u0440\u0430\u0442\u044c \u0440\u0435\u0447\u044c \u0432 \u0442\u0440\u0430\u043d\u0441\u043f\u043e\u0440\u0442\u0435 \u0438 \u043a\u0430\u0444\u0435, \u0441\u043d\u0438\u0436\u0430\u0435\u0442 \u0440\u0430\u0437\u0434\u0440\u0430\u0436\u0430\u044e\u0449\u0438\u0435 \u0448\u0443\u043c\u044b \u0438 \u0434\u0435\u043b\u0430\u0435\u0442 \u0437\u0432\u0443\u043a \u0431\u043e\u043b\u0435\u0435 \u043a\u043e\u043c\u0444\u043e\u0440\u0442\u043d\u044b\u043c \u0432 \u0442\u0435\u0447\u0435\u043d\u0438\u0435 \u0434\u043d\u044f."

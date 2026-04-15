@@ -1,4 +1,4 @@
-package com.example.hearingsupport.feature.contacts
+﻿package com.example.hearingsupport.feature.contacts
 
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,10 +20,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -92,7 +92,7 @@ fun ContactsScreen(
     }
 
     LaunchedEffect(message) {
-        if (message == "Контакт добавлен") {
+        if (message == CONTACT_ADDED_MESSAGE) {
             showAddDialog = false
             newName = ""
             newEmail = ""
@@ -102,11 +102,11 @@ fun ContactsScreen(
     if (message != null) {
         AlertDialog(
             onDismissRequest = { viewModel.clearMessage() },
-            title = { Text("Сообщение") },
+            title = { Text(MESSAGE_TITLE) },
             text = { Text(message.orEmpty()) },
             confirmButton = {
                 TextButton(onClick = { viewModel.clearMessage() }) {
-                    Text("OK")
+                    Text(OK_TEXT)
                 }
             }
         )
@@ -146,7 +146,7 @@ fun ContactsScreen(
                     modifier = Modifier.align(Alignment.TopStart)
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        imageVector = Icons.Outlined.Menu,
                         contentDescription = null,
                         tint = Color.White
                     )
@@ -175,7 +175,7 @@ fun ContactsScreen(
                         modifier = Modifier.size(34.dp)
                     )
                     Text(
-                        text = "Контакты",
+                        text = CONTACTS_TITLE,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                         color = Color.White
                     )
@@ -206,21 +206,21 @@ fun ContactsScreen(
         if (showAddDialog) {
             AlertDialog(
                 onDismissRequest = { showAddDialog = false },
-                title = { Text("Добавить контакт") },
+                title = { Text(ADD_CONTACT_TITLE) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
                             value = newName,
                             onValueChange = { newName = it },
                             singleLine = true,
-                            label = { Text("Имя") },
+                            label = { Text(NAME_LABEL) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
                             value = newEmail,
                             onValueChange = { newEmail = it },
                             singleLine = true,
-                            label = { Text("Почта") },
+                            label = { Text(EMAIL_LABEL) },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -238,7 +238,7 @@ fun ContactsScreen(
                             contentColor = Color.White
                         )
                     ) {
-                        Text("Добавить")
+                        Text(ADD_TEXT)
                     }
                 },
                 dismissButton = {
@@ -249,7 +249,7 @@ fun ContactsScreen(
                             showAddDialog = false
                         }
                     ) {
-                        Text("Отмена")
+                        Text(CANCEL_TEXT)
                     }
                 }
             )
@@ -259,7 +259,7 @@ fun ContactsScreen(
             val target = deleteTarget!!
             AlertDialog(
                 onDismissRequest = { deleteTarget = null },
-                title = { Text("Удалить контакт?") },
+                title = { Text(DELETE_CONTACT_TITLE) },
                 text = { Text("${target.name}\n${target.email}") },
                 confirmButton = {
                     Button(
@@ -272,12 +272,12 @@ fun ContactsScreen(
                             contentColor = Color.White
                         )
                     ) {
-                        Text("Удалить")
+                        Text(DELETE_TEXT)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { deleteTarget = null }) {
-                        Text("Отмена")
+                        Text(CANCEL_TEXT)
                     }
                 }
             )
@@ -353,3 +353,18 @@ private fun ContactCard(
         }
     }
 }
+
+private const val CONTACTS_TITLE = "\u041a\u043e\u043d\u0442\u0430\u043a\u0442\u044b"
+private const val MESSAGE_TITLE = "\u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435"
+private const val OK_TEXT = "OK"
+private const val ADD_CONTACT_TITLE =
+    "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u043a\u043e\u043d\u0442\u0430\u043a\u0442"
+private const val NAME_LABEL = "\u0418\u043c\u044f"
+private const val EMAIL_LABEL = "\u041f\u043e\u0447\u0442\u0430"
+private const val ADD_TEXT = "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c"
+private const val CANCEL_TEXT = "\u041e\u0442\u043c\u0435\u043d\u0430"
+private const val DELETE_CONTACT_TITLE =
+    "\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u043a\u043e\u043d\u0442\u0430\u043a\u0442?"
+private const val DELETE_TEXT = "\u0423\u0434\u0430\u043b\u0438\u0442\u044c"
+private const val CONTACT_ADDED_MESSAGE =
+    "\u041a\u043e\u043d\u0442\u0430\u043a\u0442 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d"

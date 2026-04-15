@@ -1,4 +1,4 @@
-package com.example.hearingsupport.feature.situations
+﻿package com.example.hearingsupport.feature.situations
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,8 +19,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -105,7 +106,7 @@ fun SituationsScreen(
                 }
 
                 Text(
-                    text = "Карточки ситуаций",
+                    text = SCREEN_TITLE,
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                     color = Color.White,
                     modifier = Modifier.align(Alignment.Center)
@@ -133,7 +134,36 @@ fun SituationsScreen(
                         contentDescription = null
                     )
                     Spacer(modifier = Modifier.size(8.dp))
-                    Text("Добавить")
+                    Text(ADD_TEXT)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 520.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = Color.White.copy(alpha = 0.96f),
+                tonalElevation = 2.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = Color(0xFF111111),
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Text(
+                        text = CARDS_HINT_TEXT,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF5F5F5F)
+                    )
                 }
             }
 
@@ -155,7 +185,7 @@ fun SituationsScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Пока нет карточек ситуаций",
+                            text = EMPTY_STATE_TEXT,
                             style = MaterialTheme.typography.titleMedium,
                             color = Color(0xFF111111).copy(alpha = 0.65f)
                         )
@@ -198,13 +228,13 @@ fun SituationsScreen(
                     newTitle = ""
                     showAddDialog = false
                 },
-                title = { Text(text = "Новая карточка") },
+                title = { Text(NEW_CARD_TITLE) },
                 text = {
                     OutlinedTextField(
                         value = newTitle,
                         onValueChange = { newTitle = it },
                         singleLine = true,
-                        label = { Text("Название") },
+                        label = { Text(NAME_LABEL) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 },
@@ -220,7 +250,7 @@ fun SituationsScreen(
                             contentColor = Color.White
                         )
                     ) {
-                        Text("Добавить")
+                        Text(ADD_TEXT)
                     }
                 },
                 dismissButton = {
@@ -230,7 +260,7 @@ fun SituationsScreen(
                             showAddDialog = false
                         }
                     ) {
-                        Text("Отмена")
+                        Text(CANCEL_TEXT)
                     }
                 }
             )
@@ -276,7 +306,7 @@ private fun SituationCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (item.enabled) "Активна" else "Выключена",
+                        text = if (item.enabled) ACTIVE_STATUS_TEXT else DISABLED_STATUS_TEXT,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color(0xFF111111).copy(alpha = 0.55f)
                     )
@@ -300,7 +330,7 @@ private fun SituationCard(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "Общая громкость ${(sliderValue * 100f).roundToInt()}%",
+                        text = "${VOLUME_LABEL_PREFIX} ${(sliderValue * 100f).roundToInt()}%",
                         style = MaterialTheme.typography.bodyLarge,
                         color = Color(0xFF111111)
                     )
@@ -325,12 +355,12 @@ private fun SituationCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Особые слова",
+                        text = SPECIAL_WORDS_TITLE,
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                         color = Color(0xFF111111)
                     )
                     Text(
-                        text = "Настроено ${item.specialWordsCount}",
+                        text = "${SPECIAL_WORDS_COUNT_PREFIX} ${item.specialWordsCount}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color(0xFF111111).copy(alpha = 0.55f)
                     )
@@ -339,7 +369,7 @@ private fun SituationCard(
                 OutlinedButton(onClick = onOpenSpecialWords) {
                     Icon(imageVector = Icons.Outlined.Settings, contentDescription = null)
                     Spacer(modifier = Modifier.size(8.dp))
-                    Text("Открыть")
+                    Text(OPEN_TEXT)
                 }
             }
 
@@ -349,8 +379,29 @@ private fun SituationCard(
             ) {
                 Icon(imageVector = Icons.Outlined.Delete, contentDescription = null)
                 Spacer(modifier = Modifier.size(8.dp))
-                Text("Удалить")
+                Text(DELETE_TEXT)
             }
         }
     }
 }
+
+private const val SCREEN_TITLE =
+    "\u041a\u0430\u0440\u0442\u043e\u0447\u043a\u0438 \u0441\u0438\u0442\u0443\u0430\u0446\u0438\u0439"
+private const val ADD_TEXT = "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c"
+private const val CARDS_HINT_TEXT =
+    "\u041c\u043e\u0436\u043d\u043e \u0441\u043e\u0437\u0434\u0430\u0442\u044c \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0443 \u0441 \u0433\u0440\u043e\u043c\u043a\u043e\u0441\u0442\u044c\u044e 0%, \u0447\u0442\u043e\u0431\u044b \u043f\u043e\u043b\u043d\u043e\u0441\u0442\u044c\u044e \u0443\u0431\u0440\u0430\u0442\u044c \u0437\u0432\u0443\u043a \u0438 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c \u0442\u0430\u043a\u0443\u044e \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0443 \u0442\u043e\u043b\u044c\u043a\u043e \u0434\u043b\u044f \u043e\u0442\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u043d\u0438\u044f \u043a\u043b\u044e\u0447\u0435\u0432\u044b\u0445 \u0441\u043b\u043e\u0432."
+private const val EMPTY_STATE_TEXT =
+    "\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u043a\u0430\u0440\u0442\u043e\u0447\u0435\u043a \u0441\u0438\u0442\u0443\u0430\u0446\u0438\u0439"
+private const val NEW_CARD_TITLE =
+    "\u041d\u043e\u0432\u0430\u044f \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0430"
+private const val NAME_LABEL = "\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435"
+private const val CANCEL_TEXT = "\u041e\u0442\u043c\u0435\u043d\u0430"
+private const val ACTIVE_STATUS_TEXT = "\u0410\u043a\u0442\u0438\u0432\u043d\u0430"
+private const val DISABLED_STATUS_TEXT = "\u0412\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u0430"
+private const val VOLUME_LABEL_PREFIX =
+    "\u041e\u0431\u0449\u0430\u044f \u0433\u0440\u043e\u043c\u043a\u043e\u0441\u0442\u044c"
+private const val SPECIAL_WORDS_TITLE =
+    "\u041e\u0441\u043e\u0431\u044b\u0435 \u0441\u043b\u043e\u0432\u0430"
+private const val SPECIAL_WORDS_COUNT_PREFIX = "\u041d\u0430\u0441\u0442\u0440\u043e\u0435\u043d\u043e"
+private const val OPEN_TEXT = "\u041e\u0442\u043a\u0440\u044b\u0442\u044c"
+private const val DELETE_TEXT = "\u0423\u0434\u0430\u043b\u0438\u0442\u044c"

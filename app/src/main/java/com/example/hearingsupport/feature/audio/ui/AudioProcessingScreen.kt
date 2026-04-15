@@ -1,4 +1,4 @@
-package com.example.hearingsupport.feature.audio.ui
+﻿package com.example.hearingsupport.feature.audio.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +32,7 @@ fun AudioProcessingScreen(
     val scroll = rememberScrollState()
 
     MainScreen(
-        title = "Аудиообработка",
+        title = SCREEN_TITLE,
         onOpenDrawer = onOpenDrawer,
         titleFontSize = 22.sp
     ) {
@@ -50,8 +50,8 @@ fun AudioProcessingScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 SegmentedTabs(
-                    left = "Загрузка файлов",
-                    right = "Реальное время",
+                    left = UPLOAD_TAB_TITLE,
+                    right = REALTIME_TAB_TITLE,
                     isLeftSelected = tab == AudioTab.Upload,
                     onLeft = { tab = AudioTab.Upload },
                     onRight = { tab = AudioTab.Realtime }
@@ -70,3 +70,8 @@ fun AudioProcessingScreen(
         }
     }
 }
+
+private const val SCREEN_TITLE = "\u0410\u0443\u0434\u0438\u043e\u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0430"
+private const val UPLOAD_TAB_TITLE = "\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u0444\u0430\u0439\u043b\u043e\u0432"
+private const val REALTIME_TAB_TITLE =
+    "\u0420\u0435\u0430\u043b\u044c\u043d\u043e\u0435 \u0432\u0440\u0435\u043c\u044f"

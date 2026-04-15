@@ -44,17 +44,14 @@ class DefaultAgoraCallManager @Inject constructor(
 
     private val eventHandler = object : IRtcEngineEventHandler() {
         override fun onJoinChannelSuccess(channel: String?, uid: Int, elapsed: Int) {
-            Log.d("AGORA_DEBUG", "onJoinChannelSuccess channel=$channel uid=$uid elapsed=$elapsed")
             _connectionState.value = CallStatus.CONNECTED
         }
 
         override fun onUserJoined(uid: Int, elapsed: Int) {
-            Log.d("AGORA_DEBUG", "onUserJoined uid=$uid elapsed=$elapsed")
             _connectionState.value = CallStatus.CONNECTED
         }
 
         override fun onConnectionStateChanged(state: Int, reason: Int) {
-            Log.d("AGORA_DEBUG", "onConnectionStateChanged state=$state reason=$reason")
             when (state) {
                 Constants.CONNECTION_STATE_CONNECTING -> {
                     _connectionState.value = CallStatus.CONNECTING
@@ -72,41 +69,8 @@ class DefaultAgoraCallManager @Inject constructor(
         }
 
         override fun onError(err: Int) {
-            Log.e("AGORA_DEBUG", "Agora error code=$err channel=$currentChannelName")
             _connectionState.value = CallStatus.ERROR
         }
-//        override fun onJoinChannelSuccess(channel: String?, uid: Int, elapsed: Int) {
-//            _connectionState.value = CallStatus.CONNECTING
-//        }
-//
-//        override fun onUserJoined(uid: Int, elapsed: Int) {
-//            _connectionState.value = CallStatus.CONNECTED
-//        }
-//
-//        override fun onUserOffline(uid: Int, reason: Int) {
-//            _connectionState.value = CallStatus.ENDED
-//        }
-//
-//        override fun onConnectionStateChanged(state: Int, reason: Int) {
-//            when (state) {
-//                Constants.CONNECTION_STATE_CONNECTING -> _connectionState.value = CallStatus.CONNECTING
-//                Constants.CONNECTION_STATE_CONNECTED -> {
-//                    if (_connectionState.value != CallStatus.CONNECTED) {
-//                        _connectionState.value = CallStatus.CONNECTING
-//                    }
-//                }
-//                Constants.CONNECTION_STATE_DISCONNECTED -> {
-//                    if (_connectionState.value != CallStatus.ENDED) {
-//                        _connectionState.value = CallStatus.ENDED
-//                    }
-//                }
-//                Constants.CONNECTION_STATE_FAILED -> _connectionState.value = CallStatus.ERROR
-//            }
-//        }
-//
-//        override fun onError(err: Int) {
-//            _connectionState.value = CallStatus.ERROR
-//        }
     }
 
     private val audioFrameObserver = object : IAudioFrameObserver {
@@ -216,29 +180,6 @@ class DefaultAgoraCallManager @Inject constructor(
         override fun getEarMonitoringAudioParams(): AudioParams = playbackAudioParams()
     }
 
-//    override suspend fun joinCall(channelName: String, token: String?, uid: Int) {
-//        val engine = ensureRtcEngine()
-//
-//        if (currentChannelName == channelName) {
-//            return
-//        }
-//
-//        if (currentChannelName != null) {
-//            engine.leaveChannel()
-//            currentChannelName = null
-//        }
-//
-//        val options = ChannelMediaOptions().apply {
-//            clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
-//            channelProfile = Constants.CHANNEL_PROFILE_COMMUNICATION
-//            publishMicrophoneTrack = true
-//            autoSubscribeAudio = true
-//        }
-//
-//        _connectionState.value = CallStatus.CONNECTING
-//        engine.joinChannel(token, channelName, uid, options)
-//        currentChannelName = channelName
-//    }
     override suspend fun joinCall(channelName: String, token: String?, uid: Int) {
         val engine = ensureRtcEngine()
 
@@ -246,14 +187,11 @@ class DefaultAgoraCallManager @Inject constructor(
             _connectionState.value = CallStatus.ERROR
             throw IllegalArgumentException("channelName must be shorter than 64 bytes")
         }
-
         if (currentChannelName == channelName) return
-
         if (currentChannelName != null) {
             engine.leaveChannel()
             currentChannelName = null
         }
-
         val options = ChannelMediaOptions().apply {
             clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
             channelProfile = Constants.CHANNEL_PROFILE_COMMUNICATION
@@ -263,13 +201,7 @@ class DefaultAgoraCallManager @Inject constructor(
 
         _connectionState.value = CallStatus.CONNECTING
 
-        Log.d(
-            "AGORA_DEBUG",
-            "joinChannel channel=$channelName uid=$uid tokenEmpty=${token.isNullOrBlank()} tokenLength=${token?.length ?: 0}"
-        )
-
         val result = engine.joinChannel(token, channelName, uid, options)
-
         if (result != 0) {
             _connectionState.value = CallStatus.ERROR
             throw IllegalStateException("joinChannel failed code=$result")
