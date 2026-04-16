@@ -57,12 +57,13 @@ class CalendarViewModel @Inject constructor(
                     val loaded = hearingTestRepository.listTests(userId)
                         .sortedByDescending { it.finishedAt }
                         .map { it.toUi() }
+                    val today = LocalDate.now(ZoneId.systemDefault())
 
                     tests.value = loaded
 
                     val firstDate = loaded.firstOrNull()?.date
-                    selectedDate.value = firstDate
-                    yearMonth.value = firstDate?.let { YearMonth.from(it) } ?: YearMonth.now()
+                    selectedDate.value = firstDate ?: today
+                    yearMonth.value = YearMonth.from(firstDate ?: today)
 
                     isLoading.value = false
                 }
@@ -70,9 +71,8 @@ class CalendarViewModel @Inject constructor(
     }
 
     fun selectDate(date: LocalDate) {
-        if (tests.value.any { it.date == date }) {
-            selectedDate.value = date
-        }
+        selectedDate.value = date
+        yearMonth.value = YearMonth.from(date)
     }
 
     fun previousMonth() {

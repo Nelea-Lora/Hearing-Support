@@ -36,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -209,6 +210,19 @@ fun WordSettingsScreen(
                     onValueChange = { newWord = it },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
+                    shape = RoundedCornerShape(18.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        disabledContainerColor = Color.White,
+                        focusedTextColor = Color(0xFF111111),
+                        unfocusedTextColor = Color(0xFF111111),
+                        cursorColor = Color(0xFF111111),
+                        focusedBorderColor = Color(0xFF111111),
+                        unfocusedBorderColor = Color(0xFF111111).copy(alpha = 0.45f),
+                        focusedLabelColor = Color(0xFF111111),
+                        unfocusedLabelColor = Color(0xFF111111).copy(alpha = 0.72f)
+                    ),
                     label = { Text("Новое слово") }
                 )
 

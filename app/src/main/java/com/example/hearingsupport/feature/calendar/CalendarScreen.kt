@@ -1,6 +1,7 @@
 package com.example.hearingsupport.feature.calendar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -209,6 +211,15 @@ fun CalendarScreen(
                                                 modifier = Modifier
                                                     .size(52.dp)
                                                     .clip(RoundedCornerShape(16.dp))
+                                                    .border(
+                                                        width = if (selected) 2.dp else 1.dp,
+                                                        color = when {
+                                                            selected -> Color(0xFF111111)
+                                                            hasTest -> Color(0xFF111111).copy(alpha = 0.12f)
+                                                            else -> Color.Transparent
+                                                        },
+                                                        shape = RoundedCornerShape(16.dp)
+                                                    )
                                                     .background(
                                                         when {
                                                             selected -> Color(0xFF111111)
@@ -216,7 +227,7 @@ fun CalendarScreen(
                                                             else -> Color.Transparent
                                                         }
                                                     )
-                                                    .clickable(enabled = hasTest) {
+                                                    .clickable {
                                                         vm.selectDate(date)
                                                     },
                                                 contentAlignment = Alignment.Center
@@ -264,7 +275,7 @@ fun CalendarScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             if (uiState.selectedTests.isEmpty()) {
-                EmptySelectedDateCard()
+                SelectedDateStatusCard(selectedDate = uiState.selectedDate)
             } else {
                 Column(
                     modifier = Modifier
@@ -282,7 +293,7 @@ fun CalendarScreen(
 }
 
 @Composable
-private fun EmptySelectedDateCard() {
+private fun EmptySelectedDateCard(selectedDate: LocalDate?) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
@@ -297,6 +308,34 @@ private fun EmptySelectedDateCard() {
         ) {
             Text(
                 text = "Выберите дату с тестом в календаре",
+                style = MaterialTheme.typography.titleMedium,
+                color = Color(0xFF111111).copy(alpha = 0.65f),
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun SelectedDateStatusCard(selectedDate: LocalDate?) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        color = Color.White.copy(alpha = 0.96f),
+        tonalElevation = 2.dp
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 22.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = if (selectedDate == null) {
+                    "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0434\u0430\u0442\u0443 \u0432 \u043a\u0430\u043b\u0435\u043d\u0434\u0430\u0440\u0435"
+                } else {
+                    "\u041d\u0435\u0442 \u0434\u0430\u043d\u043d\u044b\u0445 \u0437\u0430 \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u0443\u044e \u0434\u0430\u0442\u0443"
+                },
                 style = MaterialTheme.typography.titleMedium,
                 color = Color(0xFF111111).copy(alpha = 0.65f),
                 textAlign = TextAlign.Center
