@@ -12,6 +12,7 @@ object Routes {
     const val Calendar = "calendar"
     const val Contacts = "contacts"
     const val WordSettings = "word_settings"
+    const val SoundSettings = "sound_settings"
     const val Profile = "profile"
     const val HearingTestResults = "hearing_test_results"
     const val SituationWords = "situation_words"
