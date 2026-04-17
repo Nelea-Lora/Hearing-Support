@@ -25,7 +25,8 @@ import com.example.hearingsupport.ui.shell.MainScreen
 fun AudioProcessingScreen(
     onOpenDrawer: () -> Unit,
     onOpenHearingTest: () -> Unit,
-    onOpenWordSettings: () -> Unit
+    onOpenWordSettings: () -> Unit,
+    onOpenSoundSettings: () -> Unit
 ) {
     val vm: AudioProcessingViewModel = hiltViewModel()
     var tab by rememberSaveable { mutableStateOf(AudioTab.Upload) }
@@ -63,7 +64,8 @@ fun AudioProcessingScreen(
                     RealtimeTabHost(
                         vm = vm,
                         onOpenHearingTest = onOpenHearingTest,
-                        onOpenWordSettings = onOpenWordSettings
+                        onOpenWordSettings = onOpenWordSettings,
+                        onOpenSoundSettings = onOpenSoundSettings
                     )
                 }
             }

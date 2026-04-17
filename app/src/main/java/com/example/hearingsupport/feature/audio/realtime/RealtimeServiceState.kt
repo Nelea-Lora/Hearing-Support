@@ -10,8 +10,36 @@ import javax.inject.Singleton
 class RealtimeServiceState @Inject constructor() {
     private val _isRunning = MutableStateFlow(false)
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
+    private val _isSpeechToTextEnabled = MutableStateFlow(false)
+    val isSpeechToTextEnabled: StateFlow<Boolean> = _isSpeechToTextEnabled.asStateFlow()
+    private val _speechToTextPartial = MutableStateFlow("")
+    val speechToTextPartial: StateFlow<String> = _speechToTextPartial.asStateFlow()
+    private val _speechToTextFinal = MutableStateFlow("")
+    val speechToTextFinal: StateFlow<String> = _speechToTextFinal.asStateFlow()
 
     fun setRunning(value: Boolean) {
         _isRunning.value = value
+    }
+
+    fun setSpeechToTextEnabled(value: Boolean) {
+        _isSpeechToTextEnabled.value = value
+    }
+
+    fun setSpeechToTextPartial(value: String) {
+        _speechToTextPartial.value = value
+    }
+
+    fun setSpeechToTextFinal(value: String) {
+        _speechToTextFinal.value = value
+    }
+
+    fun clearSpeechToTextResults() {
+        _speechToTextPartial.value = ""
+        _speechToTextFinal.value = ""
+    }
+
+    fun resetSpeechToText() {
+        _isSpeechToTextEnabled.value = false
+        clearSpeechToTextResults()
     }
 }

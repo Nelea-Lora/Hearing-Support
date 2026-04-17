@@ -11,6 +11,8 @@ import com.example.hearingsupport.domain.repository.KeywordItem
 import com.example.hearingsupport.domain.repository.KeywordRepository
 import com.example.hearingsupport.domain.repository.SessionRepository
 import com.example.hearingsupport.domain.repository.SituationRepository
+import com.example.hearingsupport.domain.repository.TrackedSoundItem
+import com.example.hearingsupport.domain.repository.TrackedSoundRepository
 import com.example.hearingsupport.feature.audio.ui.EqBandUi
 import com.example.hearingsupport.feature.audio.ui.EqController
 import com.example.hearingsupport.feature.audio.keyword.KeywordEventSinkImpl
@@ -21,10 +23,17 @@ import com.example.hearingsupport.feature.audio.model.KeywordActionProvider
 import com.example.hearingsupport.feature.audio.model.KeywordDetection
 import com.example.hearingsupport.feature.audio.realtime.engine.Booster
 import com.example.hearingsupport.feature.audio.realtime.engine.RealtimeAudioEngine
+import com.example.hearingsupport.feature.audio.vosk.VoskAsrTextConsumer
 import com.example.hearingsupport.feature.audio.vosk.VoskKeywordGrammarConsumer
 import com.example.hearingsupport.feature.audio.vosk.VoskModelProvider
 import com.example.hearingsupport.feature.audio.vosk.VoskRecognizerFactory
+import com.example.hearingsupport.feature.audio.yamnet.TrackedSoundEventSinkImpl
+import com.example.hearingsupport.feature.audio.yamnet.YamnetClassifier
+import com.example.hearingsupport.feature.audio.yamnet.YamnetPrediction
+import com.example.hearingsupport.feature.audio.yamnet.YamnetSoundCatalog
+import com.example.hearingsupport.feature.audio.yamnet.YamnetSoundConsumer
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,9 +51,11 @@ import javax.inject.Inject
 class ListeningService : Service() {
 
     @Inject lateinit var keywordRepository: KeywordRepository
+    @Inject lateinit var trackedSoundRepository: TrackedSoundRepository
     @Inject lateinit var sessionRepository: SessionRepository
     @Inject lateinit var voskModelProvider: VoskModelProvider
     @Inject lateinit var voskRecognizerFactory: VoskRecognizerFactory
+    @Inject lateinit var yamnetClassifier: YamnetClassifier
     @Inject lateinit var profileRepository: HearingProfileRepository
     @Inject lateinit var situationRepository: SituationRepository
     @Inject lateinit var realtimeServiceState: RealtimeServiceState
@@ -52,17 +63,26 @@ class ListeningService : Service() {
     private var situationObserverJob: Job? = null
     private var engine: RealtimeAudioEngine? = null
     private var keywordConsumer: VoskKeywordGrammarConsumer? = null
+    private var speechToTextConsumer: VoskAsrTextConsumer? = null
+    private var trackedSoundConsumer: YamnetSoundConsumer? = null
     private var booster: Booster? = null
     private var notifications: NotificationDispatcher? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var kwEnabled: Boolean = true
+    private var speechToTextEnabled: Boolean = false
     private var filterEnabled: Boolean = true
     private var cachedProfile: List<EqBandUi> = emptyList()
     private var keywordObserverJob: Job? = null
     private var keywordRestartJob: Job? = null
+    private var trackedSoundObserverJob: Job? = null
+    private var trackedSoundRestartJob: Job? = null
+    private var speechToTextStartJob: Job? = null
+    private var speechToTextStateJob: Job? = null
     private var cachedKeywordItems: List<KeywordItem> = emptyList()
+    private var cachedTrackedSounds: List<TrackedSoundItem> = emptyList()
     private var situationVolume: Float = 1f
     private var keywordBoostMultiplier: Float = 1f
+    private val lastTrackedSoundAtMs = mutableMapOf<Long, Long>()
 
     private fun toUi(items: List<HearingEqBand>): List<EqBandUi> {
         return items.map {
@@ -132,6 +152,21 @@ class ListeningService : Service() {
                     engine?.applyEq(if (filterEnabled) cachedProfile else emptyList())
                 }
             }
+
+            ServiceActions.ACTION_SET_SPEECH_TO_TEXT_ENABLED -> {
+                val enabled = intent.getBooleanExtra(
+                    ServiceActions.EXTRA_SPEECH_TO_TEXT_ENABLED,
+                    false
+                )
+                speechToTextEnabled = enabled
+
+                if (enabled) {
+                    startSpeechToText()
+                } else {
+                    stopSpeechToText()
+                }
+            }
+
             ServiceActions.ACTION_SET_SITUATION_VOLUME -> {
                 val volume = intent.getFloatExtra(ServiceActions.EXTRA_SITUATION_VOLUME, 1f)
                 situationVolume = volume.coerceAtLeast(0f)
@@ -144,6 +179,8 @@ class ListeningService : Service() {
     override fun onDestroy() {
         realtimeServiceState.setRunning(false)
         stopKeywords()
+        stopTrackedSounds()
+        stopSpeechToText()
         serviceScope.cancel()
         engine?.stop()
         super.onDestroy()
@@ -163,6 +200,38 @@ class ListeningService : Service() {
         keywordRestartJob = null
         stopKeywordConsumer()
     }
+
+    private fun stopSpeechToTextConsumer() {
+        speechToTextStartJob?.cancel()
+        speechToTextStartJob = null
+        speechToTextStateJob?.cancel()
+        speechToTextStateJob = null
+
+        val current = speechToTextConsumer ?: return
+        engine?.removeConsumer(current)
+        current.stop()
+        speechToTextConsumer = null
+    }
+
+    private fun stopSpeechToText() {
+        speechToTextEnabled = false
+        stopSpeechToTextConsumer()
+        realtimeServiceState.resetSpeechToText()
+    }
+
+    private fun stopTrackedSoundConsumer() {
+        val current = trackedSoundConsumer ?: return
+        engine?.removeConsumer(current)
+        current.stop()
+        trackedSoundConsumer = null
+    }
+
+    private fun stopTrackedSounds() {
+        trackedSoundRestartJob?.cancel()
+        trackedSoundRestartJob = null
+        stopTrackedSoundConsumer()
+    }
+
     private fun startAll() {
         val engineRef = engine ?: return
 
@@ -189,9 +258,16 @@ class ListeningService : Service() {
             }
 
             startKeywordObserver()
+            startTrackedSoundObserver()
 
             if (kwEnabled) {
                 restartKeywords(cachedKeywordItems)
+            }
+
+            restartTrackedSounds(cachedTrackedSounds)
+
+            if (speechToTextEnabled) {
+                startSpeechToText()
             }
         }
     }
@@ -200,12 +276,17 @@ class ListeningService : Service() {
         realtimeServiceState.setRunning(false)
         keywordObserverJob?.cancel()
         keywordObserverJob = null
+        trackedSoundObserverJob?.cancel()
+        trackedSoundObserverJob = null
         situationObserverJob?.cancel()
         situationObserverJob = null
         stopKeywords()
+        stopTrackedSounds()
+        stopSpeechToText()
         booster?.stop()
         keywordBoostMultiplier = 1f
         situationVolume = 1f
+        lastTrackedSoundAtMs.clear()
         engine?.stop()
     }
 
@@ -280,6 +361,38 @@ class ListeningService : Service() {
         }
     }
 
+    private fun normalizeTrackedSounds(source: List<TrackedSoundItem>): List<TrackedSoundItem> {
+        return source
+            .asSequence()
+            .filter { it.isEnabled }
+            .filter { YamnetSoundCatalog.findByStoredLabel(it.soundLabel) != null }
+            .distinctBy { it.soundLabel }
+            .toList()
+    }
+
+    private fun restartTrackedSounds(items: List<TrackedSoundItem>) {
+        trackedSoundRestartJob?.cancel()
+        trackedSoundRestartJob = serviceScope.launch {
+            stopTrackedSoundConsumer()
+
+            if (items.isEmpty()) return@launch
+
+            val engineRef = engine ?: return@launch
+            val notificationsRef = notifications ?: return@launch
+            val sink = TrackedSoundEventSinkImpl(notificationsRef)
+
+            trackedSoundConsumer = YamnetSoundConsumer(
+                classifier = yamnetClassifier,
+                onPredictions = { predictions ->
+                    handleTrackedSoundPredictions(items, predictions, sink)
+                }
+            ).also { consumer ->
+                consumer.start()
+                engineRef.addConsumer(consumer)
+            }
+        }
+    }
+
     private fun startKeywordObserver() {
         if (keywordObserverJob != null) return
 
@@ -308,6 +421,104 @@ class ListeningService : Service() {
                 }
         }
     }
+
+    private fun startTrackedSoundObserver() {
+        if (trackedSoundObserverJob != null) return
+
+        trackedSoundObserverJob = serviceScope.launch {
+            val userId = sessionRepository.currentUserId.first() ?: return@launch
+
+            trackedSoundRepository.observe(userId)
+                .map { normalizeTrackedSounds(it) }
+                .distinctUntilChanged()
+                .collectLatest { updated ->
+                    cachedTrackedSounds = updated
+                    restartTrackedSounds(updated)
+                }
+        }
+    }
+
+    private fun handleTrackedSoundPredictions(
+        selectedSounds: List<TrackedSoundItem>,
+        predictions: List<YamnetPrediction>,
+        sink: TrackedSoundEventSinkImpl
+    ) {
+        if (selectedSounds.isEmpty() || predictions.isEmpty()) {
+            return
+        }
+
+        val scoresByLabel = predictions.associate { it.label to it.score }
+        val now = System.currentTimeMillis()
+
+        selectedSounds.forEach { item ->
+            val metadata = YamnetSoundCatalog.findByStoredLabel(item.soundLabel) ?: return@forEach
+            val bestScore = metadata.matchLabels.maxOfOrNull { label ->
+                scoresByLabel[label] ?: 0f
+            } ?: 0f
+
+            if (bestScore < metadata.scoreThreshold) {
+                return@forEach
+            }
+
+            if (isTrackedSoundOnCooldown(item.id, now)) {
+                return@forEach
+            }
+
+            lastTrackedSoundAtMs[item.id] = now
+            sink.onSoundDetected(item, metadata)
+        }
+    }
+
+    private fun isTrackedSoundOnCooldown(soundId: Long, now: Long): Boolean {
+        val lastSeen = lastTrackedSoundAtMs[soundId] ?: return false
+        return now - lastSeen < TRACKED_SOUND_COOLDOWN_MS
+    }
+
+    private fun startSpeechToText() {
+        if (!speechToTextEnabled) return
+        if (speechToTextConsumer != null) return
+        if (speechToTextStartJob != null) return
+
+        val engineRef = engine ?: return
+        realtimeServiceState.setSpeechToTextEnabled(true)
+        realtimeServiceState.clearSpeechToTextResults()
+
+        speechToTextStartJob = serviceScope.launch {
+            try {
+                val model = voskModelProvider.getOrLoad()
+                if (!speechToTextEnabled) return@launch
+                val recognizer = voskRecognizerFactory.createTextRecognizer(model, 16000)
+
+                speechToTextConsumer = VoskAsrTextConsumer(recognizer).also { consumer ->
+                    consumer.start()
+                    engineRef.addConsumer(consumer)
+
+                    speechToTextStateJob = launch {
+                        launch {
+                            consumer.partialText.collectLatest { partial ->
+                                realtimeServiceState.setSpeechToTextPartial(partial)
+                            }
+                        }
+                        launch {
+                            consumer.finalText.collectLatest { final ->
+                                if (final.isNotBlank()) {
+                                    realtimeServiceState.setSpeechToTextFinal(final)
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (_: CancellationException) {
+            } catch (e: Throwable) {
+                speechToTextEnabled = false
+                realtimeServiceState.resetSpeechToText()
+                Log.e("ListeningService", "Failed to start speech-to-text recognition", e)
+            } finally {
+                speechToTextStartJob = null
+            }
+        }
+    }
+
     private fun applyOutputGain() {
         val total = (situationVolume * keywordBoostMultiplier).coerceAtLeast(0f)
         Log.d(
@@ -329,5 +540,9 @@ class ListeningService : Service() {
                     applyOutputGain()
                 }
         }
+    }
+
+    private companion object {
+        const val TRACKED_SOUND_COOLDOWN_MS = 6_000L
     }
 }

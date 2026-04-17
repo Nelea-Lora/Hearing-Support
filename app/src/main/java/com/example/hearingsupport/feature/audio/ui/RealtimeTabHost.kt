@@ -15,10 +15,14 @@ import com.example.hearingsupport.feature.audio.AudioProcessingViewModel
 fun RealtimeTabHost(
     vm: AudioProcessingViewModel,
     onOpenHearingTest: () -> Unit,
-    onOpenWordSettings: () -> Unit
+    onOpenWordSettings: () -> Unit,
+    onOpenSoundSettings: () -> Unit
 ) {
     val context = LocalContext.current
     val isRealtimeOn by vm.isRealtimeOn.collectAsStateWithLifecycle()
+    val isSpeechToTextOn by vm.isSpeechToTextOn.collectAsStateWithLifecycle()
+    val speechToTextPartial by vm.speechToTextPartial.collectAsStateWithLifecycle()
+    val speechToTextFinal by vm.speechToTextFinal.collectAsStateWithLifecycle()
     val isFilterOn by vm.isRealtimeFilterOn.collectAsStateWithLifecycle()
     val userProfile by vm.userProfile.collectAsStateWithLifecycle()
     val hasHearingTestResult by vm.hasHearingTestResult.collectAsStateWithLifecycle()
@@ -53,11 +57,16 @@ fun RealtimeTabHost(
     RealtimeTab(
         isRealtimeOn = isRealtimeOn,
         onToggle = { toggleRealtime() },
+        isSpeechToTextOn = isSpeechToTextOn,
+        speechToTextPartial = speechToTextPartial,
+        speechToTextFinal = speechToTextFinal,
+        onSpeechToTextToggle = { vm.toggleSpeechToText() },
         isFilterOn = isFilterOn,
         onFilterToggle = { vm.toggleRealtimeFilter() },
         filterEnabled = userProfile.isNotEmpty(),
         hasHearingTestResult = hasHearingTestResult,
         onOpenHearingTest = onOpenHearingTest,
-        onOpenWordSettings = onOpenWordSettings
+        onOpenWordSettings = onOpenWordSettings,
+        onOpenSoundSettings = onOpenSoundSettings
     )
 }

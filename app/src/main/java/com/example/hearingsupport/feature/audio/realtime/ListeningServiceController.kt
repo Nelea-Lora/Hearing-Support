@@ -46,4 +46,12 @@ class ListeningServiceController @Inject constructor(
         }
         context.startService(i)
     }
+
+    fun setSpeechToTextEnabled(enabled: Boolean) {
+        val i = Intent(context, ListeningService::class.java).apply {
+            action = ServiceActions.ACTION_SET_SPEECH_TO_TEXT_ENABLED
+            putExtra(ServiceActions.EXTRA_SPEECH_TO_TEXT_ENABLED, enabled)
+        }
+        context.startService(i)
+    }
 }

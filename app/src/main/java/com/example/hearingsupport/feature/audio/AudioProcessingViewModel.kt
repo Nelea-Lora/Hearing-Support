@@ -37,6 +37,9 @@ class AudioProcessingViewModel @Inject constructor(
     private val _uploadPreset = MutableStateFlow(EqPreset.Off)
     val uploadPreset: StateFlow<EqPreset> = _uploadPreset.asStateFlow()
     val isRealtimeOn: StateFlow<Boolean> = realtimeServiceState.isRunning
+    val isSpeechToTextOn: StateFlow<Boolean> = realtimeServiceState.isSpeechToTextEnabled
+    val speechToTextPartial: StateFlow<String> = realtimeServiceState.speechToTextPartial
+    val speechToTextFinal: StateFlow<String> = realtimeServiceState.speechToTextFinal
 
     private val _isRealtimeFilterOn = MutableStateFlow(true)
     val isRealtimeFilterOn: StateFlow<Boolean> = _isRealtimeFilterOn.asStateFlow()
@@ -115,5 +118,10 @@ class AudioProcessingViewModel @Inject constructor(
             serviceController.stop()
             _isKeywordsOn.value = false
         }
+    }
+
+    fun toggleSpeechToText() {
+        if (!isRealtimeOn.value) return
+        serviceController.setSpeechToTextEnabled(!isSpeechToTextOn.value)
     }
 }

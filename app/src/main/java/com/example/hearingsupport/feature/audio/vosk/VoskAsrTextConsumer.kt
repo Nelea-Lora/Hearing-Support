@@ -7,6 +7,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.vosk.Recognizer
@@ -19,7 +20,9 @@ class VoskAsrTextConsumer(
     private var job: Job? = null
 
     private val _partialText = MutableStateFlow("")
-    val partialText: StateFlow<String> = _partialText
+    val partialText: StateFlow<String> = _partialText.asStateFlow()
+    private val _finalText = MutableStateFlow("")
+    val finalText: StateFlow<String> = _finalText.asStateFlow()
 
     fun start() {
         if (job != null) return
@@ -32,7 +35,10 @@ class VoskAsrTextConsumer(
                 } else {
                     val r = recognizer.result ?: ""
                     val final = extractText(r)
-                    if (final.isNotBlank()) _partialText.value = final
+                    if (final.isNotBlank()) {
+                        _finalText.value = final
+                        _partialText.value = ""
+                    }
                 }
             }
         }
@@ -42,6 +48,7 @@ class VoskAsrTextConsumer(
         job?.cancel()
         job = null
         _partialText.value = ""
+        _finalText.value = ""
         runCatching { recognizer.reset() }
     }
 
