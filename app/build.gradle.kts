@@ -72,6 +72,7 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.9.1")
     implementation("androidx.datastore:datastore-preferences:1.2.0")
     implementation("com.alphacephei:vosk-android:0.3.47")
+    implementation("org.tensorflow:tensorflow-lite:2.16.1")
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
