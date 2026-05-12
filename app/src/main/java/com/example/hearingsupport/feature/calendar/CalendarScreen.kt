@@ -72,7 +72,7 @@ fun CalendarScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF2B2B2B), Color(0xFF8A8A8A))
+                    listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primaryContainer)
                 )
             )
             .padding(horizontal = 20.dp)
@@ -91,7 +91,7 @@ fun CalendarScreen(
                     .clip(RoundedCornerShape(38.dp))
                     .background(
                         Brush.horizontalGradient(
-                            listOf(Color(0xFF111111), Color(0xFFBEBEBE))
+                            listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
                         )
                     )
                     .padding(horizontal = 14.dp, vertical = 14.dp)
@@ -103,7 +103,7 @@ fun CalendarScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = null,
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
@@ -115,13 +115,13 @@ fun CalendarScreen(
                     Icon(
                         imageVector = Icons.Outlined.CalendarToday,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(34.dp)
                     )
                     Text(
                         text = "Календарь",
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
@@ -133,7 +133,7 @@ fun CalendarScreen(
                     .fillMaxWidth()
                     .widthIn(max = 520.dp),
                 shape = RoundedCornerShape(28.dp),
-                color = Color.White.copy(alpha = 0.96f),
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
                 tonalElevation = 2.dp
             ) {
                 Column(
@@ -150,7 +150,7 @@ fun CalendarScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                                 contentDescription = null,
-                                tint = Color(0xFF111111)
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
 
@@ -158,7 +158,7 @@ fun CalendarScreen(
                             text = "${monthNames[uiState.yearMonth.monthValue - 1]} ${uiState.yearMonth.year}",
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = Color(0xFF111111),
+                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
 
@@ -166,7 +166,7 @@ fun CalendarScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
                                 contentDescription = null,
-                                tint = Color(0xFF111111)
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -180,7 +180,7 @@ fun CalendarScreen(
                                 modifier = Modifier.weight(1f),
                                 textAlign = TextAlign.Center,
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = Color(0xFF111111).copy(alpha = 0.55f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                             )
                         }
                     }
@@ -214,17 +214,17 @@ fun CalendarScreen(
                                                     .border(
                                                         width = if (selected) 2.dp else 1.dp,
                                                         color = when {
-                                                            selected -> Color(0xFF111111)
-                                                            hasTest -> Color(0xFF111111).copy(alpha = 0.12f)
-                                                            else -> Color.Transparent
+                                                            selected -> MaterialTheme.colorScheme.onSurface
+                                                            hasTest -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                                                            else -> MaterialTheme.colorScheme.surface.copy(alpha = 0f)
                                                         },
                                                         shape = RoundedCornerShape(16.dp)
                                                     )
                                                     .background(
                                                         when {
-                                                            selected -> Color(0xFF111111)
-                                                            hasTest -> Color(0xFF111111).copy(alpha = 0.10f)
-                                                            else -> Color.Transparent
+                                                            selected -> MaterialTheme.colorScheme.onSurface
+                                                            hasTest -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+                                                            else -> MaterialTheme.colorScheme.surface.copy(alpha = 0f)
                                                         }
                                                     )
                                                     .clickable {
@@ -239,14 +239,14 @@ fun CalendarScreen(
                                                     Text(
                                                         text = day.toString(),
                                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                                        color = if (selected) Color.White else Color(0xFF111111)
+                                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                                     )
 
                                                     if (hasTest) {
                                                         Text(
                                                             text = "Тест",
                                                             style = MaterialTheme.typography.labelSmall,
-                                                            color = if (selected) Color.White.copy(alpha = 0.85f) else Color(0xFF111111).copy(alpha = 0.65f)
+                                                            color = if (selected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                                                         )
                                                     }
                                                 }
@@ -265,7 +265,7 @@ fun CalendarScreen(
             Text(
                 text = "Информация о тесте",
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 520.dp)
@@ -297,7 +297,7 @@ private fun EmptySelectedDateCard(selectedDate: LocalDate?) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
-        color = Color.White.copy(alpha = 0.96f),
+        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
         tonalElevation = 2.dp
     ) {
         Box(
@@ -309,7 +309,7 @@ private fun EmptySelectedDateCard(selectedDate: LocalDate?) {
             Text(
                 text = "Выберите дату с тестом в календаре",
                 style = MaterialTheme.typography.titleMedium,
-                color = Color(0xFF111111).copy(alpha = 0.65f),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                 textAlign = TextAlign.Center
             )
         }
@@ -321,7 +321,7 @@ private fun SelectedDateStatusCard(selectedDate: LocalDate?) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
-        color = Color.White.copy(alpha = 0.96f),
+        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
         tonalElevation = 2.dp
     ) {
         Box(
@@ -337,7 +337,7 @@ private fun SelectedDateStatusCard(selectedDate: LocalDate?) {
                     "\u041d\u0435\u0442 \u0434\u0430\u043d\u043d\u044b\u0445 \u0437\u0430 \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u0443\u044e \u0434\u0430\u0442\u0443"
                 },
                 style = MaterialTheme.typography.titleMedium,
-                color = Color(0xFF111111).copy(alpha = 0.65f),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                 textAlign = TextAlign.Center
             )
         }
@@ -361,7 +361,7 @@ private fun SelectedTestCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
-        color = Color.White.copy(alpha = 0.96f),
+        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
         tonalElevation = 2.dp
     ) {
         Column(
@@ -376,14 +376,14 @@ private fun SelectedTestCard(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFF111111).copy(alpha = 0.06f),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
                     modifier = Modifier.size(54.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Outlined.Check,
                             contentDescription = null,
-                            tint = Color(0xFF111111).copy(alpha = 0.8f),
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -393,12 +393,12 @@ private fun SelectedTestCard(
                     Text(
                         text = "Был тест",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFF111111)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = finished.format(dateFormatter),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color(0xFF111111).copy(alpha = 0.60f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.60f)
                     )
                 }
             }
@@ -425,14 +425,14 @@ private fun SelectedTestCard(
                 Text(
                     text = "Результаты по частотам",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color(0xFF111111)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 test.thresholds.forEach { item ->
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
-                        color = Color(0xFF111111).copy(alpha = 0.04f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)
                     ) {
                         Row(
                             modifier = Modifier
@@ -444,12 +444,12 @@ private fun SelectedTestCard(
                             Text(
                                 text = "${item.frequencyHz} Гц",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = Color(0xFF111111)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "${formatGain(item.lowerGain)} / ${formatGain(item.upperGain)}",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = Color(0xFF111111).copy(alpha = 0.70f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.70f)
                             )
                         }
                     }
@@ -468,7 +468,7 @@ private fun InfoRow(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = Color(0xFF111111).copy(alpha = 0.04f)
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)
     ) {
         Row(
             modifier = Modifier
@@ -480,7 +480,7 @@ private fun InfoRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Color(0xFF111111).copy(alpha = 0.70f),
+                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.70f),
                 modifier = Modifier.size(22.dp)
             )
 
@@ -488,12 +488,12 @@ private fun InfoRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF111111).copy(alpha = 0.55f)
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                 )
                 Text(
                     text = value,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color(0xFF111111)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }

@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
@@ -56,7 +55,10 @@ fun WelcomeScreen(
             .fillMaxSize()
             .background(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFF2B2B2B), Color(0xFF8A8A8A))
+                    colors = listOf(
+                        MaterialTheme.colorScheme.onPrimaryContainer,
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    )
                 )
             )
             .padding(horizontal = 24.dp)
@@ -73,7 +75,7 @@ fun WelcomeScreen(
                 modifier = Modifier
                     .size(84.dp)
                     .alpha(iconAlpha.value),
-                tint = Color.White
+                tint = MaterialTheme.colorScheme.onPrimary
             )
 
             Spacer(modifier = Modifier.height(28.dp))
@@ -81,7 +83,7 @@ fun WelcomeScreen(
             Text(
                 text = "Добро пожаловать\nв Hearing Support",
                 style = MaterialTheme.typography.headlineLarge,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 textAlign = TextAlign.Center
             )
 
@@ -90,7 +92,7 @@ fun WelcomeScreen(
             Text(
                 text = "Персонализированное улучшение слуха: тестируй слух, загружай аудио и улучшай качество звука.",
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.9f),
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 320.dp)
             )
@@ -105,8 +107,8 @@ fun WelcomeScreen(
                 ,
                 shape = RoundedCornerShape(28.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White,
-                    contentColor = Color(0xFF111111)
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary
                 )
             ) {
                 Text(text = "Регистрация")
@@ -121,10 +123,10 @@ fun WelcomeScreen(
                     .widthIn(min = 280.dp),
                 shape = RoundedCornerShape(28.dp),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color.White
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
 
-                border = BorderStroke(1.dp, Color.White)
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f))
             ) {
                 Text(text = "Авторизация")
             }

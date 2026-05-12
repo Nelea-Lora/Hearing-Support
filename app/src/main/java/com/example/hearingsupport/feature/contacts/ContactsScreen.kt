@@ -1,4 +1,4 @@
-﻿package com.example.hearingsupport.feature.contacts
+package com.example.hearingsupport.feature.contacts
 
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -117,7 +117,7 @@ fun ContactsScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF2B2B2B), Color(0xFF8A8A8A))
+                    listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primaryContainer)
                 )
             )
             .padding(horizontal = 20.dp)
@@ -136,7 +136,7 @@ fun ContactsScreen(
                     .clip(RoundedCornerShape(38.dp))
                     .background(
                         Brush.horizontalGradient(
-                            listOf(Color(0xFF111111), Color(0xFFBEBEBE))
+                            listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
                         )
                     )
                     .padding(horizontal = 14.dp, vertical = 14.dp)
@@ -148,7 +148,7 @@ fun ContactsScreen(
                     Icon(
                         imageVector = Icons.Outlined.Menu,
                         contentDescription = null,
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
@@ -159,7 +159,7 @@ fun ContactsScreen(
                     Icon(
                         imageVector = Icons.Outlined.Add,
                         contentDescription = null,
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
@@ -171,13 +171,13 @@ fun ContactsScreen(
                     Icon(
                         imageVector = Icons.Outlined.Person,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(34.dp)
                     )
                     Text(
                         text = CONTACTS_TITLE,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
@@ -234,8 +234,8 @@ fun ContactsScreen(
                             )
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF111111),
-                            contentColor = Color.White
+                            containerColor = MaterialTheme.colorScheme.onSurface,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         Text(ADD_TEXT)
@@ -268,8 +268,8 @@ fun ContactsScreen(
                             deleteTarget = null
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF111111),
-                            contentColor = Color.White
+                            containerColor = MaterialTheme.colorScheme.onSurface,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         Text(DELETE_TEXT)
@@ -294,7 +294,7 @@ private fun ContactCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
-        color = Color.White.copy(alpha = 0.96f),
+        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
         tonalElevation = 2.dp
     ) {
         Column(
@@ -310,14 +310,14 @@ private fun ContactCard(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFF111111).copy(alpha = 0.06f),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
                     modifier = Modifier.size(54.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Outlined.Person,
                             contentDescription = null,
-                            tint = Color(0xFF111111).copy(alpha = 0.75f),
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -327,12 +327,12 @@ private fun ContactCard(
                     Text(
                         text = contact.name,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFF111111)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = contact.email,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color(0xFF111111).copy(alpha = 0.55f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                     )
                 }
             }

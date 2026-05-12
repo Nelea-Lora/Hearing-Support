@@ -1,4 +1,4 @@
-﻿package com.example.hearingsupport.feature.profile
+package com.example.hearingsupport.feature.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +75,7 @@ fun ProfileScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF2B2B2B), Color(0xFF8A8A8A))
+                    listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primaryContainer)
                 )
             )
             .padding(horizontal = 20.dp)
@@ -95,7 +95,7 @@ fun ProfileScreen(
                     .clip(RoundedCornerShape(38.dp))
                     .background(
                         Brush.horizontalGradient(
-                            listOf(Color(0xFF111111), Color(0xFFBEBEBE))
+                            listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
                         )
                     )
                     .padding(horizontal = 14.dp, vertical = 14.dp)
@@ -107,14 +107,14 @@ fun ProfileScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = null,
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
                 Text(
                     text = PROFILE_HEADER_TITLE,
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
@@ -126,7 +126,7 @@ fun ProfileScreen(
                     .fillMaxWidth()
                     .widthIn(max = 520.dp),
                 shape = RoundedCornerShape(28.dp),
-                color = Color.White.copy(alpha = 0.96f),
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
                 tonalElevation = 2.dp
             ) {
                 Column(
@@ -143,7 +143,7 @@ fun ProfileScreen(
                             text = DETAILS_TITLE,
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color(0xFF111111)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
 
                         if (!isEditing) {
@@ -200,8 +200,8 @@ fun ProfileScreen(
                                 .height(56.dp),
                             shape = RoundedCornerShape(28.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF111111),
-                                contentColor = Color.White
+                                containerColor = MaterialTheme.colorScheme.onSurface,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
                             Text(SAVE_TEXT)
@@ -239,13 +239,13 @@ private fun ProfileField(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = Color(0xFF111111)
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            color = Color(0xFF111111).copy(alpha = 0.04f)
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)
         ) {
             Row(
                 modifier = Modifier
@@ -257,7 +257,7 @@ private fun ProfileField(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = Color(0xFF111111).copy(alpha = 0.55f),
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                     modifier = Modifier.size(22.dp)
                 )
 
@@ -273,7 +273,7 @@ private fun ProfileField(
                     Text(
                         text = value,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
-                        color = Color(0xFF111111)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -295,13 +295,13 @@ private fun ProfilePasswordField(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = Color(0xFF111111)
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            color = Color(0xFF111111).copy(alpha = 0.04f)
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)
         ) {
             Row(
                 modifier = Modifier
@@ -313,7 +313,7 @@ private fun ProfilePasswordField(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = Color(0xFF111111).copy(alpha = 0.55f),
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                     modifier = Modifier.size(22.dp)
                 )
 
@@ -329,7 +329,7 @@ private fun ProfilePasswordField(
                     Text(
                         text = masked,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
-                        color = Color(0xFF111111)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }

@@ -59,7 +59,7 @@ fun HearingTestScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF2B2B2B), Color(0xFF8A8A8A))
+                    listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primaryContainer)
                 )
             )
             .padding(horizontal = 20.dp)
@@ -78,7 +78,7 @@ fun HearingTestScreen(
                     .clip(RoundedCornerShape(38.dp))
                     .background(
                         Brush.horizontalGradient(
-                            listOf(Color(0xFF111111), Color(0xFFBEBEBE))
+                            listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
                         )
                     )
                     .padding(horizontal = 14.dp, vertical = 14.dp)
@@ -90,14 +90,14 @@ fun HearingTestScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = null,
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
                 Text(
                     text = "Тестирование\nслуха",
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .align(Alignment.Center)
@@ -113,7 +113,7 @@ fun HearingTestScreen(
                         .fillMaxWidth()
                         .widthIn(max = 520.dp),
                     shape = RoundedCornerShape(28.dp),
-                    color = Color.White.copy(alpha = 0.96f),
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
                     tonalElevation = 2.dp
                 ) {
                     Column(
@@ -124,13 +124,13 @@ fun HearingTestScreen(
                         Text(
                             text = "Как пройти тест",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = Color(0xFF111111),
+                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
                         Text(
                             text = "Нажмите «Начать тест». На экране появится текущая частота. Если вы услышали сигнал — нажмите «Слышу». Если не услышали — подождите, частота переключится автоматически.",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = Color(0xFF111111).copy(alpha = 0.65f),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                             textAlign = TextAlign.Center
                         )
                     }
@@ -147,7 +147,7 @@ fun HearingTestScreen(
                     .weight(1f)
                     .widthIn(max = 520.dp),
                 shape = RoundedCornerShape(28.dp),
-                color = Color.White.copy(alpha = 0.96f),
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
                 tonalElevation = 2.dp
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -161,7 +161,7 @@ fun HearingTestScreen(
                         Icon(
                             imageVector = Icons.Outlined.GraphicEq,
                             contentDescription = null,
-                            tint = Color(0xFF111111).copy(alpha = if (isRunning) 0.85f else 0.25f),
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isRunning) 0.85f else 0.25f),
                             modifier = Modifier.size(86.dp)
                         )
 
@@ -171,35 +171,35 @@ fun HearingTestScreen(
                             Text(
                                 text = "Частота: $currentFreq Гц",
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color(0xFF111111)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "Громкость: ${(currentGain * 100).toInt()}%",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = Color(0xFF111111).copy(alpha = 0.65f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                             )
                             Text(
                                 text = if (isTonePlaying) "Идёт сигнал" else "Пауза",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFF111111).copy(alpha = 0.55f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "Тест ${stepIndex + 1} из $total",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = Color(0xFF111111).copy(alpha = 0.65f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = "Следующий сигнал через: $countdown c",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFF111111).copy(alpha = 0.55f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                             )
                         } else {
                             Text(
                                 text = "Тест ещё не запущен",
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color(0xFF111111).copy(alpha = 0.65f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                         }
@@ -218,8 +218,8 @@ fun HearingTestScreen(
                         .widthIn(max = 520.dp),
                     shape = RoundedCornerShape(30.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF111111),
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.onSurface,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Icon(imageVector = Icons.Outlined.PlayArrow, contentDescription = null)
@@ -268,8 +268,8 @@ fun HearingTestScreen(
                         .widthIn(max = 520.dp),
                     shape = RoundedCornerShape(30.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF111111),
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.onSurface,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Icon(imageVector = Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = null)

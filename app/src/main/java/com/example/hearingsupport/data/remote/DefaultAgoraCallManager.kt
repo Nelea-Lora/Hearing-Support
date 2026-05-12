@@ -31,6 +31,8 @@ class DefaultAgoraCallManager @Inject constructor(
     private val _connectionState = MutableStateFlow(CallStatus.IDLE)
     override val connectionState: StateFlow<CallStatus> = _connectionState.asStateFlow()
     override val isAudioProcessingEnabled: StateFlow<Boolean> = callPlaybackAudioProcessor.isEnabled
+    private val _lastErrorMessage = MutableStateFlow<String?>(null)
+    override val lastErrorMessage: StateFlow<String?> = _lastErrorMessage.asStateFlow()
 
     private var rtcEngine: RtcEngine? = null
     private var currentChannelName: String? = null
@@ -44,32 +46,46 @@ class DefaultAgoraCallManager @Inject constructor(
 
     private val eventHandler = object : IRtcEngineEventHandler() {
         override fun onJoinChannelSuccess(channel: String?, uid: Int, elapsed: Int) {
+            Log.d("AGORA_DEBUG", "onJoinChannelSuccess channel=$channel uid=$uid elapsed=$elapsed")
+            clearError()
             _connectionState.value = CallStatus.CONNECTED
         }
 
         override fun onUserJoined(uid: Int, elapsed: Int) {
+            Log.d("AGORA_DEBUG", "onUserJoined uid=$uid elapsed=$elapsed")
+            clearError()
             _connectionState.value = CallStatus.CONNECTED
         }
 
         override fun onConnectionStateChanged(state: Int, reason: Int) {
+            Log.d("AGORA_DEBUG", "onConnectionStateChanged state=$state reason=$reason")
             when (state) {
                 Constants.CONNECTION_STATE_CONNECTING -> {
+                    clearError()
                     _connectionState.value = CallStatus.CONNECTING
                 }
                 Constants.CONNECTION_STATE_CONNECTED -> {
+                    clearError()
                     _connectionState.value = CallStatus.CONNECTED
                 }
                 Constants.CONNECTION_STATE_RECONNECTING -> {
+                    clearError()
                     _connectionState.value = CallStatus.CONNECTING
                 }
                 Constants.CONNECTION_STATE_FAILED -> {
-                    _connectionState.value = CallStatus.ERROR
+                    setFatalError("Agora connection failed reason=$reason")
                 }
             }
         }
 
         override fun onError(err: Int) {
-            _connectionState.value = CallStatus.ERROR
+            val message = "Agora error code=$err"
+            if (err in FATAL_AGORA_ERROR_CODES) {
+                Log.e("AGORA_DEBUG", message)
+                setFatalError(message)
+            } else {
+                Log.w("AGORA_DEBUG", "Non-fatal $message")
+            }
         }
     }
 
@@ -184,8 +200,9 @@ class DefaultAgoraCallManager @Inject constructor(
         val engine = ensureRtcEngine()
 
         if (channelName.length >= 64) {
-            _connectionState.value = CallStatus.ERROR
-            throw IllegalArgumentException("channelName must be shorter than 64 bytes")
+            val message = "channelName must be shorter than 64 bytes"
+            setFatalError(message)
+            throw IllegalArgumentException(message)
         }
         if (currentChannelName == channelName) return
         if (currentChannelName != null) {
@@ -199,12 +216,14 @@ class DefaultAgoraCallManager @Inject constructor(
             autoSubscribeAudio = true
         }
 
+        clearError()
         _connectionState.value = CallStatus.CONNECTING
 
         val result = engine.joinChannel(token, channelName, uid, options)
         if (result != 0) {
-            _connectionState.value = CallStatus.ERROR
-            throw IllegalStateException("joinChannel failed code=$result")
+            val message = "joinChannel failed code=$result"
+            setFatalError(message)
+            throw IllegalStateException(message)
         }
 
         currentChannelName = channelName
@@ -232,6 +251,7 @@ class DefaultAgoraCallManager @Inject constructor(
         lastBeforeMixingFrameAtMs = 0L
         hasLoggedBeforeMixingSource = false
         hasLoggedPlaybackFallbackSource = false
+        clearError()
         RtcEngine.destroy()
         _connectionState.value = CallStatus.ENDED
     }
@@ -246,7 +266,9 @@ class DefaultAgoraCallManager @Inject constructor(
         Log.d("AGORA_DEBUG", "AGORA_TEMP_CHANNEL=${BuildConfig.AGORA_TEMP_CHANNEL}")
 
         if (appId.isBlank()) {
-            throw IllegalStateException("AGORA_APP_ID не задан")
+            val message = "AGORA_APP_ID не задан"
+            setFatalError(message)
+            throw IllegalStateException(message)
         }
 
         val config = RtcEngineConfig().apply {
@@ -290,8 +312,18 @@ class DefaultAgoraCallManager @Inject constructor(
         )
     }
 
+    private fun clearError() {
+        _lastErrorMessage.value = null
+    }
+
+    private fun setFatalError(message: String) {
+        _lastErrorMessage.value = message
+        _connectionState.value = CallStatus.ERROR
+    }
+
     private companion object {
         const val POSITION_BEFORE_MIXING = 1 shl 3
         const val BEFORE_MIXING_PRIORITY_WINDOW_MS = 1_000L
+        val FATAL_AGORA_ERROR_CODES = setOf(17, 101, 102, 109, 110)
     }
 }

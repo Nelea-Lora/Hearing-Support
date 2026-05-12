@@ -143,7 +143,7 @@ fun WordSettingsScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF2B2B2B), Color(0xFF8A8A8A))
+                    listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primaryContainer)
                 )
             )
             .padding(horizontal = 20.dp)
@@ -162,7 +162,7 @@ fun WordSettingsScreen(
                     .clip(RoundedCornerShape(38.dp))
                     .background(
                         Brush.horizontalGradient(
-                            listOf(Color(0xFF111111), Color(0xFFBEBEBE))
+                            listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
                         )
                     )
                     .padding(horizontal = 14.dp, vertical = 14.dp)
@@ -174,7 +174,7 @@ fun WordSettingsScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = null,
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
@@ -186,12 +186,12 @@ fun WordSettingsScreen(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White.copy(alpha = 0.78f)
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.78f)
                     )
                 }
             }
@@ -212,16 +212,16 @@ fun WordSettingsScreen(
                     singleLine = true,
                     shape = RoundedCornerShape(18.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        disabledContainerColor = Color.White,
-                        focusedTextColor = Color(0xFF111111),
-                        unfocusedTextColor = Color(0xFF111111),
-                        cursorColor = Color(0xFF111111),
-                        focusedBorderColor = Color(0xFF111111),
-                        unfocusedBorderColor = Color(0xFF111111).copy(alpha = 0.45f),
-                        focusedLabelColor = Color(0xFF111111),
-                        unfocusedLabelColor = Color(0xFF111111).copy(alpha = 0.72f)
+                        focusedContainerColor = MaterialTheme.colorScheme.onPrimary,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.onPrimary,
+                        disabledContainerColor = MaterialTheme.colorScheme.onPrimary,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        cursorColor = MaterialTheme.colorScheme.primary,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
+                        unfocusedLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
                     ),
                     label = { Text("Новое слово") }
                 )
@@ -233,8 +233,8 @@ fun WordSettingsScreen(
                     },
                     shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF111111),
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Icon(
@@ -252,7 +252,7 @@ fun WordSettingsScreen(
                         .fillMaxWidth()
                         .widthIn(max = 520.dp),
                     shape = RoundedCornerShape(26.dp),
-                    color = Color.White.copy(alpha = 0.96f),
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
                     tonalElevation = 2.dp
                 ) {
                     Box(
@@ -264,7 +264,7 @@ fun WordSettingsScreen(
                         Text(
                             text = "Список пока пуст",
                             style = MaterialTheme.typography.titleMedium,
-                            color = Color(0xFF111111).copy(alpha = 0.65f),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                             textAlign = TextAlign.Center
                         )
                     }
@@ -300,8 +300,8 @@ fun WordSettingsScreen(
                             deleteTarget = null
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF111111),
-                            contentColor = Color.White
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         Text("Удалить")
@@ -335,7 +335,7 @@ private fun WordCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        color = Color.White.copy(alpha = 0.96f),
+        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
         tonalElevation = 2.dp
     ) {
         Column(
@@ -350,14 +350,14 @@ private fun WordCard(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFF111111).copy(alpha = 0.06f),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
                     modifier = Modifier.size(54.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
                             contentDescription = null,
-                            tint = Color(0xFF111111).copy(alpha = 0.75f),
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -368,21 +368,21 @@ private fun WordCard(
                 Text(
                     text = item.phrase,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color(0xFF111111),
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
 
                 Text(
                     text = "${item.gainDb.roundToInt()} dB",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color(0xFF111111).copy(alpha = 0.55f)
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                 )
 
                 IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Outlined.Delete,
                         contentDescription = null,
-                        tint = Color(0xFFD32F2F)
+                        tint = MaterialTheme.colorScheme.error
                     )
                 }
             }

@@ -1,5 +1,7 @@
 package com.example.hearingsupport.feature.audio.ui
 
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
@@ -21,8 +23,8 @@ fun UploadPickButton(
             .fillMaxWidth()
             .height(56.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color(0xFF111111),
-            contentColor = Color.White
+            containerColor = MaterialTheme.colorScheme.onSurface,
+            contentColor = MaterialTheme.colorScheme.onPrimary
         )
     ) {
         Text(

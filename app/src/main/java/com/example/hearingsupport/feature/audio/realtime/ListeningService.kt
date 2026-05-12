@@ -379,7 +379,8 @@ class ListeningService : Service() {
 
             val engineRef = engine ?: return@launch
             val notificationsRef = notifications ?: return@launch
-            val sink = TrackedSoundEventSinkImpl(notificationsRef)
+            val boosterRef = booster ?: return@launch
+            val sink = TrackedSoundEventSinkImpl(boosterRef, notificationsRef)
 
             trackedSoundConsumer = YamnetSoundConsumer(
                 classifier = yamnetClassifier,

@@ -59,9 +59,9 @@ fun UploadTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(280.dp)
-                .dashedRoundedBorder(26.dp, Color(0xFFD8D8D8), 3.dp)
+                .dashedRoundedBorder(26.dp, MaterialTheme.colorScheme.outline, 3.dp)
                 .clip(RoundedCornerShape(26.dp)),
-            color = Color.Transparent
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0f)
         ) {
             if (isVideo && selectedFileLabel != null) {
                 AndroidView(
@@ -84,7 +84,7 @@ fun UploadTab(
                     Icon(
                         imageVector = Icons.Outlined.FolderOpen,
                         contentDescription = null,
-                        tint = Color(0xFF777777),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(54.dp)
                     )
 
@@ -92,7 +92,7 @@ fun UploadTab(
 
                     Text(
                         text = selectedFileLabel ?: "Файл не выбран. Используйте кнопку загрузки выше.",
-                        color = Color(0xFF6B6B6B),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.widthIn(max = 320.dp)
@@ -109,10 +109,10 @@ fun UploadTab(
                 .height(56.dp),
             shape = RoundedCornerShape(28.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF111111),
-                contentColor = Color.White,
-                disabledContainerColor = Color(0xFF111111).copy(alpha = 0.35f),
-                disabledContentColor = Color.White.copy(alpha = 0.7f)
+                containerColor = MaterialTheme.colorScheme.onSurface,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f)
             )
         ) {
             Icon(
@@ -146,7 +146,7 @@ fun ProcessingCard() {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F7F7))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -155,7 +155,7 @@ fun ProcessingCard() {
         ) {
             Text(
                 text = "Обработка аудио…",
-                color = Color(0xFF111111),
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             )
 
@@ -170,7 +170,7 @@ fun ProcessingCard() {
                         modifier = Modifier
                             .size(width = 7.dp, height = (10 + i % 6 * 6).dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF111111).copy(alpha = a * k))
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = a * k))
                     )
                 }
             }

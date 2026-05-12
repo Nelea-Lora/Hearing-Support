@@ -1,4 +1,4 @@
-﻿package com.example.hearingsupport.feature.situations
+package com.example.hearingsupport.feature.situations
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -71,7 +71,7 @@ fun SituationsScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF2B2B2B), Color(0xFF8A8A8A))
+                    listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primaryContainer)
                 )
             )
             .padding(horizontal = 20.dp)
@@ -89,7 +89,7 @@ fun SituationsScreen(
                     .clip(RoundedCornerShape(38.dp))
                     .background(
                         Brush.horizontalGradient(
-                            listOf(Color(0xFF111111), Color(0xFFBEBEBE))
+                            listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
                         )
                     )
                     .padding(horizontal = 14.dp, vertical = 14.dp)
@@ -101,14 +101,14 @@ fun SituationsScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = null,
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
                 Text(
                     text = SCREEN_TITLE,
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
@@ -125,8 +125,8 @@ fun SituationsScreen(
                     onClick = { showAddDialog = true },
                     shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF111111),
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Icon(
@@ -140,64 +140,62 @@ fun SituationsScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Surface(
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 520.dp),
-                shape = RoundedCornerShape(24.dp),
-                color = Color.White.copy(alpha = 0.96f),
-                tonalElevation = 2.dp
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Info,
-                        contentDescription = null,
-                        tint = Color(0xFF111111),
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Text(
-                        text = CARDS_HINT_TEXT,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF5F5F5F)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            if (situations.isEmpty()) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 520.dp),
-                    shape = RoundedCornerShape(26.dp),
-                    color = Color.White.copy(alpha = 0.96f),
-                    tonalElevation = 2.dp
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 18.dp, vertical = 28.dp),
-                        contentAlignment = Alignment.Center
+                item(key = "cards_hint") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
+                        tonalElevation = 2.dp
                     ) {
-                        Text(
-                            text = EMPTY_STATE_TEXT,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color(0xFF111111).copy(alpha = 0.65f)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Text(
+                                text = CARDS_HINT_TEXT,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
                     }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 520.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+
+                if (situations.isEmpty()) {
+                    item(key = "empty_state") {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(26.dp),
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
+                            tonalElevation = 2.dp
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 18.dp, vertical = 28.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = EMPTY_STATE_TEXT,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                                )
+                            }
+                        }
+                    }
+                } else {
                     items(situations, key = { it.id }) { item ->
                         SituationCard(
                             item = item,
@@ -246,8 +244,8 @@ fun SituationsScreen(
                             showAddDialog = false
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF111111),
-                            contentColor = Color.White
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         Text(ADD_TEXT)
@@ -286,7 +284,7 @@ private fun SituationCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
-        color = Color.White.copy(alpha = 0.96f),
+        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
         tonalElevation = 2.dp
     ) {
         Column(
@@ -301,14 +299,14 @@ private fun SituationCard(
                     Text(
                         text = item.title,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFF111111),
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = if (item.enabled) ACTIVE_STATUS_TEXT else DISABLED_STATUS_TEXT,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF111111).copy(alpha = 0.55f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                     )
                 }
 
@@ -326,13 +324,13 @@ private fun SituationCard(
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
                         contentDescription = null,
-                        tint = Color(0xFF111111).copy(alpha = 0.7f),
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = "${VOLUME_LABEL_PREFIX} ${(sliderValue * 100f).roundToInt()}%",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color(0xFF111111)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -357,12 +355,12 @@ private fun SituationCard(
                     Text(
                         text = SPECIAL_WORDS_TITLE,
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = Color(0xFF111111)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "${SPECIAL_WORDS_COUNT_PREFIX} ${item.specialWordsCount}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF111111).copy(alpha = 0.55f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                     )
                 }
 

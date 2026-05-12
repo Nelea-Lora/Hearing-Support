@@ -54,7 +54,8 @@ class SoundSettingsViewModel @Inject constructor(
                         userId = userId,
                         soundLabel = existing.soundLabel,
                         isEnabled = true,
-                        notifyMode = existing.notifyMode
+                        notifyMode = existing.notifyMode,
+                        gainDb = existing.gainDb
                     )
                 )
                 _messages.emit("\u0417\u0432\u0443\u043a \u0443\u0436\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d")
@@ -68,7 +69,8 @@ class SoundSettingsViewModel @Inject constructor(
                     userId = userId,
                     soundLabel = soundLabel,
                     isEnabled = true,
-                    notifyMode = TrackedSoundNotifyMode.MESSAGE
+                    notifyMode = TrackedSoundNotifyMode.MESSAGE,
+                    gainDb = DEFAULT_SOUND_GAIN_DB
                 )
             )
             _messages.emit("\u0417\u0432\u0443\u043a \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d")
@@ -87,6 +89,12 @@ class SoundSettingsViewModel @Inject constructor(
         }
     }
 
+    fun setGainDb(soundLabel: String, gainDb: Float) {
+        update(soundLabel) { item ->
+            item.copy(gainDb = gainDb.coerceIn(MIN_SOUND_GAIN_DB, MAX_SOUND_GAIN_DB))
+        }
+    }
+
     private fun update(soundLabel: String, transform: (TrackedSoundItem) -> TrackedSoundItem) {
         viewModelScope.launch {
             val userId = sessionRepository.currentUserId.first() ?: return@launch
@@ -100,7 +108,8 @@ class SoundSettingsViewModel @Inject constructor(
                         userId = userId,
                         soundLabel = current.soundLabel,
                         isEnabled = current.isEnabled,
-                        notifyMode = current.notifyMode
+                        notifyMode = current.notifyMode,
+                        gainDb = current.gainDb
                     )
                 )
             )
@@ -120,8 +129,15 @@ class SoundSettingsViewModel @Inject constructor(
                 description = catalogItem.description,
                 isAdded = savedItem != null,
                 isEnabled = savedItem?.isEnabled ?: true,
-                notifyMode = savedItem?.notifyMode ?: TrackedSoundNotifyMode.MESSAGE
+                notifyMode = savedItem?.notifyMode ?: TrackedSoundNotifyMode.MESSAGE,
+                gainDb = savedItem?.gainDb ?: DEFAULT_SOUND_GAIN_DB
             )
         }
+    }
+
+    private companion object {
+        const val MIN_SOUND_GAIN_DB = -12f
+        const val MAX_SOUND_GAIN_DB = 12f
+        const val DEFAULT_SOUND_GAIN_DB = 6f
     }
 }

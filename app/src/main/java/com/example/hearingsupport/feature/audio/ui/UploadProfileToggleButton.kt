@@ -1,5 +1,7 @@
 package com.example.hearingsupport.feature.audio.ui
 
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
@@ -23,10 +25,10 @@ fun UploadProfileToggleButton(
             .fillMaxWidth()
             .height(56.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (isProfileOn) Color(0xFF111111) else Color.White,
-            contentColor = if (isProfileOn) Color.White else Color(0xFF111111),
-            disabledContainerColor = Color(0xFF111111).copy(alpha = 0.25f),
-            disabledContentColor = Color(0xFF111111).copy(alpha = 0.6f)
+            containerColor = if (isProfileOn) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary,
+            contentColor = if (isProfileOn) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
         )
     ) {
         Text(

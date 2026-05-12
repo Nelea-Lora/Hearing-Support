@@ -1,5 +1,7 @@
 package com.example.hearingsupport.feature.wordsettings
 
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -20,8 +22,8 @@ fun AlertOptionButton(
     icon: ImageVector,
     onClick: () -> Unit
 ) {
-    val bg = if (selected) Color(0xFF111111) else Color(0xFF111111).copy(alpha = 0.06f)
-    val tint = if (selected) Color.White else Color(0xFF111111).copy(alpha = 0.75f)
+    val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+    val tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
 
     Box(
         modifier = Modifier

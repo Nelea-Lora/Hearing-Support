@@ -33,7 +33,8 @@ class LocalTrackedSoundRepository @Inject constructor(
             userId = userId,
             soundLabel = soundLabel,
             isEnabled = isEnabled,
-            notifyMode = notifyMode
+            notifyMode = notifyMode,
+            gainDb = gainDb
         )
     }
 
@@ -43,7 +44,8 @@ class LocalTrackedSoundRepository @Inject constructor(
             userId = userId,
             soundLabel = soundLabel,
             isEnabled = isEnabled,
-            notifyMode = notifyMode
+            notifyMode = notifyMode,
+            gainDb = gainDb
         )
     }
 }

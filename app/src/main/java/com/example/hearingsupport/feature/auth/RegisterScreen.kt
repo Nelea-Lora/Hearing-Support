@@ -70,7 +70,7 @@ fun RegisterScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF2B2B2B), Color(0xFF8A8A8A))
+                    listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primaryContainer)
                 )
             )
             .padding(horizontal = 20.dp)
@@ -84,7 +84,7 @@ fun RegisterScreen(
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                 contentDescription = null,
-                tint = Color.White
+                tint = MaterialTheme.colorScheme.onPrimary
             )
         }
 
@@ -93,7 +93,7 @@ fun RegisterScreen(
                 .align(Alignment.Center)
                 .widthIn(max = 520.dp),
             shape = RoundedCornerShape(42.dp),
-            color = Color.White.copy(alpha = 0.95f),
+            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.95f),
             tonalElevation = 2.dp
         ) {
             Column(
@@ -103,7 +103,7 @@ fun RegisterScreen(
                 Text(
                     text = "Регистрация",
                     style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color(0xFF111111),
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
 
@@ -119,12 +119,12 @@ fun RegisterScreen(
                         leadingIcon = { Icon(Icons.Outlined.Person, contentDescription = null) },
                         shape = RoundedCornerShape(28.dp),
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color(0xFFF2F2F2),
-                            unfocusedContainerColor = Color(0xFFF2F2F2),
-                            disabledContainerColor = Color(0xFFF2F2F2),
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            disabledIndicatorColor = Color.Transparent
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            focusedIndicatorColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+                            unfocusedIndicatorColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+                            disabledIndicatorColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f)
                         ),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Text,
@@ -145,12 +145,12 @@ fun RegisterScreen(
                             if (email.isNotEmpty() && !emailValid) Text("Введите корректный email (например: name@example.com)")
                         },
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color(0xFFF2F2F2),
-                            unfocusedContainerColor = Color(0xFFF2F2F2),
-                            disabledContainerColor = Color(0xFFF2F2F2),
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            disabledIndicatorColor = Color.Transparent
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            focusedIndicatorColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+                            unfocusedIndicatorColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+                            disabledIndicatorColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f)
                         ),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Email,
@@ -167,12 +167,12 @@ fun RegisterScreen(
                         leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
                         shape = RoundedCornerShape(28.dp),
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color(0xFFF2F2F2),
-                            unfocusedContainerColor = Color(0xFFF2F2F2),
-                            disabledContainerColor = Color(0xFFF2F2F2),
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            disabledIndicatorColor = Color.Transparent
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            focusedIndicatorColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+                            unfocusedIndicatorColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+                            disabledIndicatorColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f)
                         ),
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(
@@ -192,10 +192,10 @@ fun RegisterScreen(
                         .widthIn(min = 280.dp),
                     shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF111111),
-                        contentColor = Color.White,
-                        disabledContainerColor = Color(0xFF111111).copy(alpha = 0.35f),
-                        disabledContentColor = Color.White.copy(alpha = 0.7f)
+                        containerColor = MaterialTheme.colorScheme.onSurface,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                        disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f)
                     )
                 ) {
                     Text(text = "Зарегистрироваться", style = MaterialTheme.typography.titleMedium)
@@ -206,7 +206,7 @@ fun RegisterScreen(
                 TextButton(onClick = onForgotPasswordClick) {
                     Text(
                         text = "Забыли пароль?",
-                        color = Color(0xFF111111).copy(alpha = 0.55f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                     )
                 }
             }

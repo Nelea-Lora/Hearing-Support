@@ -1,5 +1,7 @@
 package com.example.hearingsupport.feature.call
 
+import androidx.compose.material3.MaterialTheme
+
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -106,8 +108,8 @@ fun LocalizedActiveCallRoute(
                         onClick = { viewModel.toggleAudioProcessing() },
                         enabled = state.hasHearingProfile,
                         colors = ButtonDefaults.buttonColors(
-                            disabledContainerColor = Color(0xFFBDBDBD),
-                            disabledContentColor = Color(0xFF6D6D6D)
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     ) {
                         Text(

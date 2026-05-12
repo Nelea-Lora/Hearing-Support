@@ -54,7 +54,7 @@ fun HearingTestResultsScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF2B2B2B), Color(0xFF8A8A8A))
+                    listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primaryContainer)
                 )
             )
             .padding(horizontal = 20.dp)
@@ -73,7 +73,7 @@ fun HearingTestResultsScreen(
                     .clip(RoundedCornerShape(38.dp))
                     .background(
                         Brush.horizontalGradient(
-                            listOf(Color(0xFF111111), Color(0xFFBEBEBE))
+                            listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
                         )
                     )
                     .padding(horizontal = 14.dp, vertical = 14.dp)
@@ -85,7 +85,7 @@ fun HearingTestResultsScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = null,
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
@@ -97,13 +97,13 @@ fun HearingTestResultsScreen(
                     Icon(
                         imageVector = Icons.Outlined.GraphicEq,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(34.dp)
                     )
                     Text(
                         text = "Результаты теста",
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
@@ -121,7 +121,7 @@ fun HearingTestResultsScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(28.dp),
-                        color = Color.White.copy(alpha = 0.96f),
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
                         tonalElevation = 2.dp
                     ) {
                         Column(
@@ -136,14 +136,14 @@ fun HearingTestResultsScreen(
                             ) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = Color(0xFF111111).copy(alpha = 0.06f),
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
                                     modifier = Modifier.size(44.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             imageVector = Icons.Outlined.Info,
                                             contentDescription = null,
-                                            tint = Color(0xFF111111).copy(alpha = 0.7f),
+                                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                                             modifier = Modifier.size(22.dp)
                                         )
                                     }
@@ -151,14 +151,14 @@ fun HearingTestResultsScreen(
                                 Text(
                                     text = "Порог слышимости",
                                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = Color(0xFF111111)
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
 
                             Text(
                                 text = "Значения ниже — относительные (gain 0..1). Это не dB SPL. Они подходят для построения персонального профиля усиления внутри приложения.",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = Color(0xFF111111).copy(alpha = 0.6f)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                             )
                         }
                     }
@@ -167,7 +167,7 @@ fun HearingTestResultsScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(28.dp),
-                        color = Color.White.copy(alpha = 0.96f),
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
                         tonalElevation = 2.dp
                     ) {
                         Column(
@@ -179,14 +179,14 @@ fun HearingTestResultsScreen(
                             Text(
                                 text = "Аудиограмма",
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color(0xFF111111)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
 
                             if (thresholds.isEmpty()) {
                                 Text(
                                     text = "Нет данных для графика.",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = Color(0xFF111111).copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                 )
                             } else {
                                 AudiogramChart(
@@ -204,7 +204,7 @@ fun HearingTestResultsScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(28.dp),
-                        color = Color.White.copy(alpha = 0.96f),
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
                         tonalElevation = 2.dp
                     ) {
                         Column(
@@ -216,14 +216,14 @@ fun HearingTestResultsScreen(
                             Text(
                                 text = "Таблица: частота → порог",
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color(0xFF111111)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
 
                             if (thresholds.isEmpty()) {
                                 Text(
                                     text = "Нет данных. Запусти тест и завершите хотя бы одну частоту.",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = Color(0xFF111111).copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                 )
                             } else {
                                 thresholds.forEach { t ->
@@ -238,7 +238,7 @@ fun HearingTestResultsScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(28.dp),
-                        color = Color.White.copy(alpha = 0.96f),
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
                         tonalElevation = 2.dp
                     ) {
                         Column(
@@ -250,14 +250,14 @@ fun HearingTestResultsScreen(
                             Text(
                                 text = "Рекомендованный профиль усиления (EQ)",
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color(0xFF111111)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
 
                             if (eq.isEmpty()) {
                                 Text(
                                     text = "Нет данных для расчёта профиля.",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = Color(0xFF111111).copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                 )
                             } else {
                                 eq.forEach { b ->
@@ -282,7 +282,7 @@ private fun ThresholdRow(t: HearingThresholdUi) {
         Text(
             text = "${t.frequencyHz} Гц",
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = Color(0xFF111111),
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
         Text(
@@ -308,13 +308,13 @@ private fun EqRow(b: EqBandUi) {
         Text(
             text = "${b.frequencyHz} Гц",
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = Color(0xFF111111),
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
         Text(
             text = "$sign${b.boostDb} dB",
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = Color(0xFF111111),
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
             textAlign = TextAlign.End
         )

@@ -55,7 +55,7 @@ fun PlaceholderScreen(
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 shape = RoundedCornerShape(26.dp),
                 tonalElevation = 1.dp,
                 shadowElevation = 2.dp
@@ -68,12 +68,12 @@ fun PlaceholderScreen(
                 ) {
                     Text(
                         text = "Экран: $title",
-                        color = Color(0xFF111111),
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
                     Text(
                         text = "Здесь будет контент страницы.",
-                        color = Color(0xFF6B6B6B),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.widthIn(max = 320.dp)
                     )
                 }

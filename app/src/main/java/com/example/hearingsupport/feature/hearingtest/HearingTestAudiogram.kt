@@ -1,5 +1,7 @@
 package com.example.hearingsupport.feature.hearingtest
 
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.ui.graphics.nativeCanvas
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
@@ -21,14 +23,18 @@ import androidx.compose.ui.unit.dp
 fun AudiogramChart(
     thresholds: List<HearingThresholdUi>,
     modifier: Modifier = Modifier,
-    lineColor: Color = Color(0xFF111111),
-    heardPointColor: Color = Color(0xFF111111),
-    gridColor: Color = Color(0x22000000),
-    labelColor: Color = Color(0x99000000)
+    lineColor: Color? = null,
+    heardPointColor: Color? = null,
+    gridColor: Color? = null,
+    labelColor: Color? = null
 ) {
     val items = remember(thresholds) {
         thresholds.sortedBy { it.frequencyHz }
     }
+    val chartLineColor = lineColor ?: MaterialTheme.colorScheme.primary
+    val chartPointColor = heardPointColor ?: MaterialTheme.colorScheme.primary
+    val chartGridColor = gridColor ?: MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+    val chartLabelColor = labelColor ?: MaterialTheme.colorScheme.onSurfaceVariant
 
     val density = LocalDensity.current
     val labelPaint = remember {
@@ -71,7 +77,7 @@ fun AudiogramChart(
         for (i in 0..yTicks) {
             val y = plot.top + plot.height * i / yTicks.toFloat()
             drawLine(
-                color = gridColor,
+                color = chartGridColor,
                 start = Offset(plot.left, y),
                 end = Offset(plot.right, y),
                 strokeWidth = 1.dp.toPx()
@@ -80,7 +86,7 @@ fun AudiogramChart(
 
         for (i in 0 until n) {
             drawLine(
-                color = gridColor,
+                color = chartGridColor,
                 start = Offset(xs[i], plot.top),
                 end = Offset(xs[i], plot.bottom),
                 strokeWidth = 1.dp.toPx()
@@ -95,7 +101,7 @@ fun AudiogramChart(
 
         drawPath(
             path = path,
-            color = lineColor,
+            color = chartLineColor,
             style = Stroke(width = 2.dp.toPx())
         )
 
@@ -103,7 +109,7 @@ fun AudiogramChart(
         items.forEachIndexed { i, t ->
             val p = Offset(xs[i], yFor(t))
             drawCircle(
-                color = heardPointColor,
+                color = chartPointColor,
                 radius = r,
                 center = p
             )
@@ -112,10 +118,10 @@ fun AudiogramChart(
         val sp = with(density) { 12.dp.toPx() }
         labelPaint.textSize = sp
         labelPaint.color = android.graphics.Color.argb(
-            (labelColor.alpha * 255).toInt(),
-            (labelColor.red * 255).toInt(),
-            (labelColor.green * 255).toInt(),
-            (labelColor.blue * 255).toInt()
+            (chartLabelColor.alpha * 255).toInt(),
+            (chartLabelColor.red * 255).toInt(),
+            (chartLabelColor.green * 255).toInt(),
+            (chartLabelColor.blue * 255).toInt()
         )
 
         drawIntoCanvas { canvas ->
@@ -139,10 +145,11 @@ fun AudiogramChart(
         }
 
         val border = 1.dp.toPx()
-        drawLine(Color(0x33000000), Offset(plot.left, plot.top), Offset(plot.right, plot.top), border)
-        drawLine(Color(0x33000000), Offset(plot.left, plot.bottom), Offset(plot.right, plot.bottom), border)
-        drawLine(Color(0x33000000), Offset(plot.left, plot.top), Offset(plot.left, plot.bottom), border)
-        drawLine(Color(0x33000000), Offset(plot.right, plot.top), Offset(plot.right, plot.bottom), border)
+        val borderColor = chartGridColor.copy(alpha = 0.65f)
+        drawLine(borderColor, Offset(plot.left, plot.top), Offset(plot.right, plot.top), border)
+        drawLine(borderColor, Offset(plot.left, plot.bottom), Offset(plot.right, plot.bottom), border)
+        drawLine(borderColor, Offset(plot.left, plot.top), Offset(plot.left, plot.bottom), border)
+        drawLine(borderColor, Offset(plot.right, plot.top), Offset(plot.right, plot.bottom), border)
     }
 }
 private fun formatFrequencyLabel(frequencyHz: Int): String {

@@ -44,7 +44,7 @@ fun UserTypeScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF2B2B2B), Color(0xFF8A8A8A))
+                    listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primaryContainer)
                 )
             )
             .padding(horizontal = 20.dp)
@@ -58,7 +58,7 @@ fun UserTypeScreen(
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                 contentDescription = null,
-                tint = Color.White
+                tint = MaterialTheme.colorScheme.onPrimary
             )
         }
 
@@ -67,7 +67,7 @@ fun UserTypeScreen(
                 .align(Alignment.Center)
                 .widthIn(max = 520.dp),
             shape = RoundedCornerShape(42.dp),
-            color = Color.White.copy(alpha = 0.95f),
+            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.95f),
             tonalElevation = 2.dp
         ) {
             Column(
@@ -76,14 +76,14 @@ fun UserTypeScreen(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFFEAEAEA),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.size(72.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Outlined.HelpOutline,
                             contentDescription = null,
-                            tint = Color(0xFF111111),
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(32.dp)
                         )
                     }
@@ -94,7 +94,7 @@ fun UserTypeScreen(
                 Text(
                     text = "У вас есть проблемы со\nслухом?",
                     style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color(0xFF111111),
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
 
@@ -103,7 +103,7 @@ fun UserTypeScreen(
                 Text(
                     text = "Этот вопрос поможет нам лучше подобрать\nдля вас подходящую поддержку",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color(0xFF111111).copy(alpha = 0.55f),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                     textAlign = TextAlign.Center
                 )
 
@@ -120,8 +120,8 @@ fun UserTypeScreen(
                             .widthIn(min = 280.dp),
                         shape = RoundedCornerShape(28.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF111111),
-                            contentColor = Color.White
+                            containerColor = MaterialTheme.colorScheme.onSurface,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         Text(text = "Да", style = MaterialTheme.typography.titleMedium)
@@ -134,9 +134,9 @@ fun UserTypeScreen(
                             .widthIn(min = 280.dp),
                         shape = RoundedCornerShape(28.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = Color(0xFF111111)
+                            contentColor = MaterialTheme.colorScheme.onSurface
                         ),
-                        border = BorderStroke(2.dp, Color(0xFF111111))
+                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface)
                     ) {
                         Text(text = "Нет", style = MaterialTheme.typography.titleMedium)
                     }

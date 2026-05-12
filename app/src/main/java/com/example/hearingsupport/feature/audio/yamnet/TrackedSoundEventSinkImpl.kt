@@ -5,13 +5,17 @@ import androidx.annotation.RequiresPermission
 import com.example.hearingsupport.domain.repository.TrackedSoundItem
 import com.example.hearingsupport.domain.repository.TrackedSoundNotifyMode
 import com.example.hearingsupport.feature.audio.keyword.NotificationDispatcher
+import com.example.hearingsupport.feature.audio.realtime.engine.Booster
 import kotlin.math.abs
 
 class TrackedSoundEventSinkImpl(
+    private val booster: Booster,
     private val notifications: NotificationDispatcher
 ) {
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     fun onSoundDetected(item: TrackedSoundItem, metadata: YamnetTrackedSound) {
+        booster.boost(item.gainDb, SOUND_GAIN_DURATION_MS)
+
         when (item.notifyMode) {
             TrackedSoundNotifyMode.VIBRATION -> notifications.vibrateOnly()
             TrackedSoundNotifyMode.MESSAGE -> notifications.notifyMessage(
@@ -26,5 +30,9 @@ class TrackedSoundEventSinkImpl(
 
     private fun stableId(id: Long): Int {
         return abs(id.toInt())
+    }
+
+    private companion object {
+        const val SOUND_GAIN_DURATION_MS = 2_000L
     }
 }

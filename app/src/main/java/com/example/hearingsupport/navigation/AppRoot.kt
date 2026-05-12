@@ -1,5 +1,7 @@
 package com.example.hearingsupport.navigation
 
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,14 +66,15 @@ fun AppRoot(
     val start = if (state.isLoggedIn) Routes.Home else Routes.Welcome
 
     val items = listOf(
-        DrawerItem("Главная", Routes.Home, Icons.Outlined.Home),
-        DrawerItem("Тест слуха", Routes.HearingTest, Icons.Outlined.TipsAndUpdates),
-        DrawerItem("Аудиообработка", Routes.Audio, Icons.Outlined.Headphones),
-        DrawerItem("Карточки ситуаций", Routes.Situations, Icons.Outlined.Style),
-        DrawerItem("Календарь", Routes.Calendar, Icons.Outlined.CalendarToday),
-        DrawerItem("Контакты", Routes.Contacts, Icons.Outlined.Call),
-        DrawerItem("Настройка слов", Routes.WordSettings, Icons.Outlined.Settings),
-        DrawerItem("Профиль", Routes.Profile, Icons.Outlined.Person)
+        DrawerItem("\u0413\u043b\u0430\u0432\u043d\u0430\u044f", Routes.Home, Icons.Outlined.Home),
+        DrawerItem("\u0422\u0435\u0441\u0442 \u0441\u043b\u0443\u0445\u0430", Routes.HearingTest, Icons.Outlined.TipsAndUpdates),
+        DrawerItem("\u0410\u0443\u0434\u0438\u043e\u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0430", Routes.Audio, Icons.Outlined.Headphones),
+        DrawerItem("\u041a\u0430\u0440\u0442\u043e\u0447\u043a\u0438 \u0441\u0438\u0442\u0443\u0430\u0446\u0438\u0439", Routes.Situations, Icons.Outlined.Style),
+        DrawerItem("\u041a\u0430\u043b\u0435\u043d\u0434\u0430\u0440\u044c", Routes.Calendar, Icons.Outlined.CalendarToday),
+        DrawerItem("\u041a\u043e\u043d\u0442\u0430\u043a\u0442\u044b", Routes.Contacts, Icons.Outlined.Call),
+        DrawerItem("\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430 \u0441\u043b\u043e\u0432", Routes.WordSettings, Icons.Outlined.Settings),
+        DrawerItem("\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430 \u0437\u0432\u0443\u043a\u043e\u0432", Routes.SoundSettings, Icons.AutoMirrored.Outlined.VolumeUp),
+        DrawerItem("\u041f\u0440\u043e\u0444\u0438\u043b\u044c", Routes.Profile, Icons.Outlined.Person)
     )
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -85,6 +88,7 @@ fun AppRoot(
         Routes.Calendar,
         Routes.Contacts,
         Routes.WordSettings,
+        Routes.SoundSettings,
         Routes.Profile
     )
 
@@ -125,14 +129,14 @@ private fun DrawerContent(
         modifier = Modifier
             .fillMaxHeight()
             .width(320.dp),
-        color = Color.Transparent
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxHeight()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF2B2B2B), Color(0xFF8A8A8A))
+                        listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer)
                     )
                 )
                 .padding(top = 26.dp, start = 16.dp, end = 16.dp, bottom = 18.dp),
@@ -140,13 +144,13 @@ private fun DrawerContent(
         ) {
             Surface(
                 shape = CircleShape,
-                color = Color.White.copy(alpha = 0.18f),
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f),
                 modifier = Modifier.size(64.dp)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.padding(16.dp)
                 )
             }
@@ -159,7 +163,7 @@ private fun DrawerContent(
                     label = {
                         androidx.compose.material3.Text(
                             text = item.title,
-                            color = Color.White.copy(alpha = if (selected) 1f else 0.75f)
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = if (selected) 1f else 0.82f)
                         )
                     },
                     selected = selected,
@@ -168,12 +172,12 @@ private fun DrawerContent(
                         Icon(
                             imageVector = item.icon,
                             contentDescription = null,
-                            tint = Color.White.copy(alpha = if (selected) 1f else 0.7f)
+                            tint = MaterialTheme.colorScheme.onPrimary.copy(alpha = if (selected) 1f else 0.78f)
                         )
                     },
                     colors = NavigationDrawerItemDefaults.colors(
-                        selectedContainerColor = Color.White.copy(alpha = 0.18f),
-                        unselectedContainerColor = Color.Transparent
+                        selectedContainerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.24f),
+                        unselectedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f)
                     ),
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth()

@@ -15,5 +15,6 @@ data class TrackedSoundEntity(
     val userId: Long,
     val soundLabel: String,
     val isEnabled: Boolean,
-    val notifyMode: Int
+    val notifyMode: Int,
+    val gainDb: Float
 )

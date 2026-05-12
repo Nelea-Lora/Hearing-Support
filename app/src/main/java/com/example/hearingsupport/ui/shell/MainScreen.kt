@@ -37,13 +37,13 @@ fun MainScreen(
     content: @Composable () -> Unit
 ) {
     val headerBrush = Brush.horizontalGradient(
-        colors = listOf(Color(0xFF2B2B2B), Color(0xFFBFBFBF))
+        colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
     )
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF6F6F6))
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(
@@ -60,7 +60,7 @@ fun MainScreen(
                         Icon(
                             imageVector = Icons.Outlined.Menu,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -68,7 +68,7 @@ fun MainScreen(
                     Spacer(modifier = Modifier.size(10.dp))
 
                     Surface(
-                        color = Color.White.copy(alpha = 0.18f),
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f),
                         shape = RoundedCornerShape(18.dp)
                     ) {
                         Box(
@@ -77,7 +77,7 @@ fun MainScreen(
                         ) {
                             Text(
                                 text = "♪",
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onPrimary,
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                             )
                         }
@@ -87,7 +87,7 @@ fun MainScreen(
 
                     Text(
                         text = title,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = titleFontSize

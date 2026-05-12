@@ -26,8 +26,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Singleton
 class AppAwareCallCoordinator @Inject constructor(
@@ -59,7 +61,12 @@ class AppAwareCallCoordinator @Inject constructor(
         observeAgoraJob = scope.launch {
             agoraCallManager.connectionState.collectLatest { state ->
                 val current = _uiState.value
-                applyUiState(current.copy(status = state))
+                applyUiState(
+                    current.copy(
+                        status = state,
+                        error = if (state == CallStatus.ERROR) current.error else null
+                    )
+                )
 
                 val callId = current.callId
                 if (!callId.isNullOrBlank()) {
@@ -70,6 +77,14 @@ class AppAwareCallCoordinator @Inject constructor(
                         CallStatus.ENDED -> signalingRepository.updateStatus(callId, "ended")
                         else -> Unit
                     }
+                }
+            }
+        }
+
+        scope.launch {
+            agoraCallManager.lastErrorMessage.collectLatest { message ->
+                if (!message.isNullOrBlank()) {
+                    applyUiState(_uiState.value.copy(error = message))
                 }
             }
         }
@@ -195,7 +210,7 @@ class AppAwareCallCoordinator @Inject constructor(
             return
         }
 
-        val session = signalingRepository.observeSession(callId).first()
+        val session = awaitSession(callId)
         if (session == null) {
             applyUiState(
                 CallUiState(
@@ -570,5 +585,13 @@ class AppAwareCallCoordinator @Inject constructor(
     private fun toAgoraUid(userId: String): Int {
         val hash = userId.hashCode()
         return if (hash == Int.MIN_VALUE) 0 else abs(hash)
+    }
+
+    private suspend fun awaitSession(callId: String): SignalingSession? {
+        return withTimeoutOrNull(5_000L) {
+            signalingRepository.observeSession(callId)
+                .filterNotNull()
+                .first()
+        }
     }
 }

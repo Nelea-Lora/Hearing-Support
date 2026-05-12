@@ -1,5 +1,7 @@
 package com.example.hearingsupport.feature.audio.ui
 
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +37,7 @@ fun SegmentedTabs(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onPrimary,
         tonalElevation = 1.dp,
         shadowElevation = 2.dp
     ) {
@@ -68,8 +70,8 @@ private fun TabItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val background = if (selected) Color(0xFF111111) else Color.Transparent
-    val content = if (selected) Color.White else Color(0xFF111111)
+    val background = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface.copy(alpha = 0f)
+    val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
 
     Row(
         modifier = modifier

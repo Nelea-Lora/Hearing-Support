@@ -26,6 +26,8 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.VolumeDown
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
@@ -33,6 +35,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -55,10 +58,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.hearingsupport.domain.repository.TrackedSoundNotifyMode
 import com.example.hearingsupport.feature.wordsettings.AlertOptionButton
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 fun SoundSettingsRoute(
-    onBack: () -> Unit,
+    onOpenDrawer: () -> Unit,
     vm: SoundSettingsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -78,10 +83,11 @@ fun SoundSettingsRoute(
     }
 
     SoundSettingsScreen(
-        onBack = onBack,
+        onOpenDrawer = onOpenDrawer,
         items = items,
         onAddSound = vm::addSound,
         onToggleEnabled = vm::setEnabled,
+        onGainChange = vm::setGainDb,
         onNotifyModeChange = { soundLabel, notifyMode ->
             if (notifyMode != TrackedSoundNotifyMode.MESSAGE) {
                 vm.setNotifyMode(soundLabel, notifyMode)
@@ -106,10 +112,11 @@ fun SoundSettingsRoute(
 
 @Composable
 fun SoundSettingsScreen(
-    onBack: () -> Unit,
+    onOpenDrawer: () -> Unit,
     items: List<TrackedSoundUi>,
     onAddSound: (String) -> Unit,
     onToggleEnabled: (String, Boolean) -> Unit,
+    onGainChange: (String, Float) -> Unit,
     onNotifyModeChange: (String, Int) -> Unit
 ) {
     Box(
@@ -117,7 +124,7 @@ fun SoundSettingsScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF2B2B2B), Color(0xFF8A8A8A))
+                    listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primaryContainer)
                 )
             )
             .padding(horizontal = 20.dp)
@@ -136,19 +143,19 @@ fun SoundSettingsScreen(
                     .clip(RoundedCornerShape(38.dp))
                     .background(
                         Brush.horizontalGradient(
-                            listOf(Color(0xFF111111), Color(0xFFBEBEBE))
+                            listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
                         )
                     )
                     .padding(horizontal = 14.dp, vertical = 14.dp)
             ) {
                 IconButton(
-                    onClick = onBack,
+                    onClick = onOpenDrawer,
                     modifier = Modifier.align(Alignment.TopStart)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = null,
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
@@ -160,12 +167,12 @@ fun SoundSettingsScreen(
                     Text(
                         text = SCREEN_TITLE,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                     Text(
                         text = SCREEN_SUBTITLE,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White.copy(alpha = 0.78f)
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.78f)
                     )
                 }
             }
@@ -177,7 +184,7 @@ fun SoundSettingsScreen(
                     .fillMaxWidth()
                     .widthIn(max = 520.dp),
                 shape = RoundedCornerShape(24.dp),
-                color = Color.White.copy(alpha = 0.96f),
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
                 tonalElevation = 2.dp
             ) {
                 Row(
@@ -188,13 +195,13 @@ fun SoundSettingsScreen(
                     Icon(
                         imageVector = Icons.Outlined.WarningAmber,
                         contentDescription = null,
-                        tint = Color(0xFF111111),
+                        tint = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.size(22.dp)
                     )
                     Text(
                         text = HINT_TEXT,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF5F5F5F)
+                    color = MaterialTheme.colorScheme.secondary
                     )
                 }
             }
@@ -212,6 +219,7 @@ fun SoundSettingsScreen(
                         item = item,
                         onAddSound = { onAddSound(item.soundLabel) },
                         onToggleEnabled = { onToggleEnabled(item.soundLabel, it) },
+                        onGainChange = { onGainChange(item.soundLabel, it) },
                         onNotifyModeChange = { onNotifyModeChange(item.soundLabel, it) }
                     )
                 }
@@ -225,12 +233,13 @@ private fun SoundCard(
     item: TrackedSoundUi,
     onAddSound: () -> Unit,
     onToggleEnabled: (Boolean) -> Unit,
+    onGainChange: (Float) -> Unit,
     onNotifyModeChange: (Int) -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        color = Color.White.copy(alpha = 0.96f),
+        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.96f),
         tonalElevation = 2.dp
     ) {
         Column(
@@ -245,14 +254,14 @@ private fun SoundCard(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFF111111).copy(alpha = 0.06f),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
                     modifier = Modifier.size(54.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Outlined.WarningAmber,
                             contentDescription = null,
-                            tint = Color(0xFF111111).copy(alpha = 0.75f),
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -264,14 +273,14 @@ private fun SoundCard(
                     Text(
                         text = item.title,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFF111111),
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = item.description,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF111111).copy(alpha = 0.62f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f)
                     )
                 }
 
@@ -283,12 +292,12 @@ private fun SoundCard(
                         Icon(
                             imageVector = Icons.Outlined.CheckCircle,
                             contentDescription = null,
-                            tint = Color(0xFF2E7D32)
+                            tint = MaterialTheme.colorScheme.tertiary
                         )
                         Text(
                             text = if (item.isEnabled) ADDED_TEXT else DISABLED_TEXT,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = Color(0xFF111111).copy(alpha = 0.72f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
                         )
                     }
                 } else {
@@ -296,8 +305,8 @@ private fun SoundCard(
                         onClick = onAddSound,
                         shape = RoundedCornerShape(18.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF111111),
-                            contentColor = Color.White
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         Icon(
@@ -317,12 +326,12 @@ private fun SoundCard(
                         Text(
                             text = TRACKING_STATUS_TITLE,
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = Color(0xFF111111)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = if (item.isEnabled) TRACKING_ENABLED_TEXT else TRACKING_DISABLED_TEXT,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFF111111).copy(alpha = 0.55f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                         )
                     }
 
@@ -336,7 +345,7 @@ private fun SoundCard(
                     Text(
                         text = ALERT_MODE_TITLE,
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = Color(0xFF111111)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Row(
@@ -356,6 +365,50 @@ private fun SoundCard(
                         )
                     }
                 }
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = VOLUME_ACTION_TITLE,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        AlertOptionButton(
+                            selected = item.gainDb < 0f,
+                            icon = Icons.Outlined.VolumeDown,
+                            onClick = { onGainChange(-abs(item.gainDb).coerceAtLeast(DEFAULT_GAIN_MAGNITUDE_DB)) }
+                        )
+
+                        AlertOptionButton(
+                            selected = item.gainDb >= 0f,
+                            icon = Icons.Outlined.VolumeUp,
+                            onClick = { onGainChange(abs(item.gainDb).coerceAtLeast(DEFAULT_GAIN_MAGNITUDE_DB)) }
+                        )
+                    }
+
+                    Text(
+                        text = if (item.gainDb < 0f) {
+                            "$VOLUME_DOWN_TEXT ${abs(item.gainDb).roundToInt()} dB"
+                        } else {
+                            "$VOLUME_UP_TEXT ${item.gainDb.roundToInt()} dB"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f)
+                    )
+
+                    Slider(
+                        value = abs(item.gainDb).coerceIn(0f, MAX_GAIN_MAGNITUDE_DB),
+                        onValueChange = { value ->
+                            val signed = if (item.gainDb < 0f) -value else value
+                            onGainChange(signed)
+                        },
+                        valueRange = 0f..MAX_GAIN_MAGNITUDE_DB
+                    )
+                }
             }
         }
     }
@@ -366,7 +419,7 @@ private const val SCREEN_TITLE =
 private const val SCREEN_SUBTITLE =
     "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u043a\u0440\u0438\u0442\u0438\u0447\u043d\u044b\u0435 \u0437\u0432\u0443\u043a\u0438 \u0434\u043b\u044f realtime-\u0434\u0435\u0442\u0435\u043a\u0446\u0438\u0438"
 private const val HINT_TEXT =
-    "\u0417\u0432\u0443\u043a\u0438 \u043e\u0442\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u044e\u0442\u0441\u044f, \u043a\u043e\u0433\u0434\u0430 \u0432\u043a\u043b\u044e\u0447\u0451\u043d \u0440\u0435\u0436\u0438\u043c realtime-\u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0438. \u0414\u043b\u044f \u043a\u0430\u0436\u0434\u043e\u0433\u043e \u0437\u0432\u0443\u043a\u0430 \u043c\u043e\u0436\u043d\u043e \u0432\u044b\u0431\u0440\u0430\u0442\u044c \u043b\u0438\u0431\u043e \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435, \u043b\u0438\u0431\u043e \u0432\u0438\u0431\u0440\u0430\u0446\u0438\u044e."
+    "\u0417\u0432\u0443\u043a\u0438 \u043e\u0442\u0441\u043b\u0435\u0436\u0438\u0432\u0430\u044e\u0442\u0441\u044f, \u043a\u043e\u0433\u0434\u0430 \u0432\u043a\u043b\u044e\u0447\u0451\u043d \u0440\u0435\u0436\u0438\u043c realtime-\u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0438. \u0414\u043b\u044f \u043a\u0430\u0436\u0434\u043e\u0433\u043e \u0437\u0432\u0443\u043a\u0430 \u043c\u043e\u0436\u043d\u043e \u0432\u044b\u0431\u0440\u0430\u0442\u044c \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u0435 \u0438 \u0443\u0441\u0438\u043b\u0435\u043d\u0438\u0435 \u0438\u043b\u0438 \u043f\u0440\u0438\u0433\u043b\u0443\u0448\u0435\u043d\u0438\u0435."
 private const val ADDED_TEXT = "\u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d"
 private const val DISABLED_TEXT = "\u041f\u0430\u0443\u0437\u0430"
 private const val TRACKING_STATUS_TITLE =
@@ -377,3 +430,11 @@ private const val TRACKING_DISABLED_TEXT =
     "\u0417\u0432\u0443\u043a \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e \u0438\u0441\u043a\u043b\u044e\u0447\u0451\u043d"
 private const val ALERT_MODE_TITLE =
     "\u0420\u0435\u0430\u043a\u0446\u0438\u044f \u043d\u0430 \u043e\u0431\u043d\u0430\u0440\u0443\u0436\u0435\u043d\u0438\u0435"
+private const val VOLUME_ACTION_TITLE =
+    "\u0418\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0435 \u0433\u0440\u043e\u043c\u043a\u043e\u0441\u0442\u0438"
+private const val VOLUME_UP_TEXT =
+    "\u0423\u0441\u0438\u043b\u0438\u0442\u044c \u043d\u0430"
+private const val VOLUME_DOWN_TEXT =
+    "\u041f\u0440\u0438\u0433\u043b\u0443\u0448\u0438\u0442\u044c \u043d\u0430"
+private const val MAX_GAIN_MAGNITUDE_DB = 12f
+private const val DEFAULT_GAIN_MAGNITUDE_DB = 6f

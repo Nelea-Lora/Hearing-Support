@@ -1,4 +1,6 @@
-﻿package com.example.hearingsupport.feature.audio.ui
+package com.example.hearingsupport.feature.audio.ui
+
+import androidx.compose.material3.MaterialTheme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +42,7 @@ fun AudioProcessingScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFF6F6F6))
+                .background(MaterialTheme.colorScheme.background)
         ) {
             Column(
                 modifier = Modifier

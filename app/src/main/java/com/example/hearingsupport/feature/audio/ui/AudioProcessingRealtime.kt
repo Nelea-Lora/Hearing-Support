@@ -1,4 +1,4 @@
-﻿package com.example.hearingsupport.feature.audio.ui
+package com.example.hearingsupport.feature.audio.ui
 
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -56,7 +56,7 @@ fun RealtimeTab(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onPrimary,
         shape = RoundedCornerShape(26.dp),
         tonalElevation = 1.dp,
         shadowElevation = 2.dp
@@ -73,14 +73,14 @@ fun RealtimeTab(
                 Icon(
                     imageVector = Icons.Outlined.Mic,
                     contentDescription = null,
-                    tint = Color(0xFF111111),
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(26.dp)
                 )
                 Spacer(modifier = Modifier.size(10.dp))
                 Text(
                     text = REALTIME_TITLE,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color(0xFF111111)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -88,7 +88,7 @@ fun RealtimeTab(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
-                    color = Color(0xFFF5F5F5)
+                    color = MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -98,19 +98,19 @@ fun RealtimeTab(
                         Icon(
                             imageVector = Icons.Outlined.Headphones,
                             contentDescription = null,
-                            tint = Color(0xFF111111),
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(24.dp)
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 text = HEADPHONES_HINT_TITLE,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color(0xFF111111)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = HEADPHONES_HINT_TEXT,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFF5F5F5F)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -126,7 +126,7 @@ fun RealtimeTab(
             )
 
             Surface(
-                color = if (hasHearingTestResult) Color(0xFF111111) else Color(0xFF999999),
+                color = if (hasHearingTestResult) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 shape = RoundedCornerShape(999.dp),
                 modifier = Modifier.clickable(
                     enabled = hasHearingTestResult,
@@ -140,7 +140,7 @@ fun RealtimeTab(
                     Icon(
                         imageVector = if (isRealtimeOn) Icons.Outlined.Stop else Icons.Outlined.Mic,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier
                             .size(64.dp)
                             .alpha(if (isRealtimeOn) glow else 1f)
@@ -150,7 +150,7 @@ fun RealtimeTab(
 
             Text(
                 text = if (isRealtimeOn) STOP_HINT_TEXT else START_HINT_TEXT,
-                color = Color(0xFF6B6B6B),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 320.dp)
@@ -159,7 +159,7 @@ fun RealtimeTab(
             if (!hasHearingTestResult) {
                 Text(
                     text = HEARING_TEST_REQUIRED_TEXT,
-                    color = Color(0xFFB00020),
+                    color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.widthIn(max = 320.dp)
@@ -184,10 +184,10 @@ fun RealtimeTab(
                     .height(56.dp),
                 shape = RoundedCornerShape(28.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isFilterOn) Color(0xFF111111) else Color.White,
-                    contentColor = if (isFilterOn) Color.White else Color(0xFF111111),
-                    disabledContainerColor = Color(0xFF111111).copy(alpha = 0.25f),
-                    disabledContentColor = Color(0xFF111111).copy(alpha = 0.6f)
+                    containerColor = if (isFilterOn) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary,
+                    contentColor = if (isFilterOn) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
             ) {
                 Text(if (isFilterOn) FILTER_ENABLED_TEXT else FILTER_DISABLED_TEXT)
@@ -221,10 +221,10 @@ fun RealtimeTab(
                     .height(56.dp),
                 shape = RoundedCornerShape(28.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isSpeechToTextOn) Color(0xFF111111) else Color.White,
-                    contentColor = if (isSpeechToTextOn) Color.White else Color(0xFF111111),
-                    disabledContainerColor = Color(0xFF111111).copy(alpha = 0.12f),
-                    disabledContentColor = Color(0xFF111111).copy(alpha = 0.45f)
+                    containerColor = if (isSpeechToTextOn) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary,
+                    contentColor = if (isSpeechToTextOn) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
                 )
             ) {
                 Text(
@@ -242,7 +242,7 @@ fun RealtimeTab(
                 } else {
                     SPEECH_TO_TEXT_DISABLED_HINT_TEXT
                 },
-                color = Color(0xFF6B6B6B),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 320.dp)
@@ -251,7 +251,7 @@ fun RealtimeTab(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
-                color = Color(0xFFF5F5F5)
+                color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -260,7 +260,7 @@ fun RealtimeTab(
                     Text(
                         text = SPEECH_TO_TEXT_RESULT_TITLE,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFF111111)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     SpeechToTextResultField(
@@ -290,17 +290,17 @@ private fun SpeechToTextResultField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = Color(0xFF111111)
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            color = Color.White
+            color = MaterialTheme.colorScheme.onPrimary
         ) {
             Text(
                 text = text.ifBlank { placeholder },
-                color = if (text.isBlank()) Color(0xFF8A8A8A) else Color(0xFF111111),
+                color = if (text.isBlank()) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
             )

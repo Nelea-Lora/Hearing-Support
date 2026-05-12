@@ -7,5 +7,6 @@ data class TrackedSoundUi(
     val description: String,
     val isAdded: Boolean,
     val isEnabled: Boolean,
-    val notifyMode: Int
+    val notifyMode: Int,
+    val gainDb: Float
 )

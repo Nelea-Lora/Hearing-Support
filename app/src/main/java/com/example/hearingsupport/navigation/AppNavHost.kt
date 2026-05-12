@@ -247,7 +247,7 @@ fun AppNavHost(
 
         composable(Routes.SoundSettings) {
             SoundSettingsRoute(
-                onBack = { navController.popBackStack() }
+                onOpenDrawer = onOpenDrawer
             )
         }
     }

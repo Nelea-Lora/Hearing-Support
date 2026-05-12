@@ -1,4 +1,4 @@
-﻿package com.example.hearingsupport.feature.main
+package com.example.hearingsupport.feature.main
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -45,14 +45,14 @@ fun HomeScreen(onOpenDrawer: () -> Unit) {
                     .fillMaxWidth()
                     .heightIn(min = 180.dp),
                 shape = RoundedCornerShape(32.dp),
-                color = Color.Transparent
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0f)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color(0xFF2B2B2B), Color(0xFFBFBFBF))
+                                listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
                             )
                         )
                         .padding(20.dp),
@@ -61,14 +61,14 @@ fun HomeScreen(onOpenDrawer: () -> Unit) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             text = APP_NAME,
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             style = MaterialTheme.typography.headlineMedium.copy(
                                 fontWeight = FontWeight.ExtraBold
                             )
                         )
                         Text(
                             text = HERO_TEXT,
-                            color = Color.White.copy(alpha = 0.92f),
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.92f),
                             modifier = Modifier.widthIn(max = 320.dp)
                         )
                     }
@@ -99,7 +99,7 @@ private fun InfoCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onPrimary,
         tonalElevation = 1.dp,
         shadowElevation = 2.dp
     ) {
@@ -109,14 +109,14 @@ private fun InfoCard(
         ) {
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = Color(0xFFF2F2F2),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
                 modifier = Modifier.size(52.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = Color(0xFF111111)
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -126,13 +126,13 @@ private fun InfoCard(
             Column {
                 Text(
                     text = title,
-                    color = Color(0xFF111111),
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = text,
-                    color = Color(0xFF6B6B6B)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
