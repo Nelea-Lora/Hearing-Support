@@ -9,6 +9,7 @@ import com.example.hearingsupport.domain.repository.HearingEqBand
 import com.example.hearingsupport.domain.repository.HearingProfileRepository
 import com.example.hearingsupport.domain.repository.KeywordItem
 import com.example.hearingsupport.domain.repository.KeywordRepository
+import com.example.hearingsupport.domain.repository.SafeListeningRepository
 import com.example.hearingsupport.domain.repository.SessionRepository
 import com.example.hearingsupport.domain.repository.SituationRepository
 import com.example.hearingsupport.domain.repository.TrackedSoundItem
@@ -23,6 +24,7 @@ import com.example.hearingsupport.feature.audio.model.KeywordActionProvider
 import com.example.hearingsupport.feature.audio.model.KeywordDetection
 import com.example.hearingsupport.feature.audio.realtime.engine.Booster
 import com.example.hearingsupport.feature.audio.realtime.engine.RealtimeAudioEngine
+import com.example.hearingsupport.feature.audio.realtime.engine.SafeListeningConsumer
 import com.example.hearingsupport.feature.audio.vosk.VoskAsrTextConsumer
 import com.example.hearingsupport.feature.audio.vosk.VoskKeywordGrammarConsumer
 import com.example.hearingsupport.feature.audio.vosk.VoskModelProvider
@@ -59,9 +61,11 @@ class ListeningService : Service() {
     @Inject lateinit var profileRepository: HearingProfileRepository
     @Inject lateinit var situationRepository: SituationRepository
     @Inject lateinit var realtimeServiceState: RealtimeServiceState
+    @Inject lateinit var safeListeningRepository: SafeListeningRepository
 
     private var situationObserverJob: Job? = null
     private var engine: RealtimeAudioEngine? = null
+    private var safeListeningConsumer: SafeListeningConsumer? = null
     private var keywordConsumer: VoskKeywordGrammarConsumer? = null
     private var speechToTextConsumer: VoskAsrTextConsumer? = null
     private var trackedSoundConsumer: YamnetSoundConsumer? = null
@@ -113,6 +117,10 @@ class ListeningService : Service() {
 
         val eqController = EqController()
         engine = RealtimeAudioEngine(eqController)
+        safeListeningConsumer = SafeListeningConsumer(safeListeningRepository, serviceScope).also {
+            engine?.addOutputConsumer(it)
+            Log.d("SafeListening", "SafeListeningConsumer attached to output audio chain")
+        }
 
         booster = Booster { mult ->
             keywordBoostMultiplier = mult
@@ -181,6 +189,7 @@ class ListeningService : Service() {
         stopKeywords()
         stopTrackedSounds()
         stopSpeechToText()
+        safeListeningConsumer?.stop()
         serviceScope.cancel()
         engine?.stop()
         super.onDestroy()
@@ -287,6 +296,7 @@ class ListeningService : Service() {
         keywordBoostMultiplier = 1f
         situationVolume = 1f
         lastTrackedSoundAtMs.clear()
+        safeListeningConsumer?.stop()
         engine?.stop()
     }
 

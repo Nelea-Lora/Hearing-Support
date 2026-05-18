@@ -1,5 +1,6 @@
 package com.example.hearingsupport.feature.main
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,17 +24,31 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.hearingsupport.ui.shell.MainScreen
 
 @Composable
-fun HomeScreen(onOpenDrawer: () -> Unit) {
+fun HomeScreen(
+    onOpenDrawer: () -> Unit,
+    vm: HomeViewModel = hiltViewModel()
+) {
     val scrollState = rememberScrollState()
+    val safeListening by vm.safeListening.collectAsState()
+
+    LaunchedEffect(safeListening) {
+        Log.d(
+            "HomeScreen",
+            "showSafeListeningCard=${safeListening != null} state=$safeListening"
+        )
+    }
 
     MainScreen(title = HOME_TITLE, onOpenDrawer = onOpenDrawer) {
         Column(
@@ -81,11 +96,68 @@ fun HomeScreen(onOpenDrawer: () -> Unit) {
                 icon = Icons.Outlined.Info
             )
 
+            safeListening?.let { state ->
+                SafeListeningCard(state)
+            }
+
             InfoCard(
                 title = APP_BENEFITS_TITLE,
                 text = APP_BENEFITS_TEXT,
                 icon = Icons.Outlined.Tune
             )
+        }
+    }
+}
+
+@Composable
+private fun SafeListeningCard(state: SafeListeningUi) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        color = MaterialTheme.colorScheme.onPrimary,
+        tonalElevation = 1.dp,
+        shadowElevation = 2.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.size(52.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.size(14.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = SAFE_LISTENING_TITLE,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+                Text(
+                    text = "$CURRENT_LEVEL_LABEL ${state.currentLevelText}",
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "$REMAINING_TIME_LABEL ${state.remainingTimeText}",
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = SAFE_LISTENING_HINT,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
     }
 }
@@ -150,3 +222,11 @@ private const val APP_BENEFITS_TITLE =
     "\u0427\u0442\u043e \u0434\u0430\u0451\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435"
 private const val APP_BENEFITS_TEXT =
     "\u041f\u043e\u043c\u043e\u0433\u0430\u0435\u0442 \u043b\u0443\u0447\u0448\u0435 \u0440\u0430\u0437\u0431\u0438\u0440\u0430\u0442\u044c \u0440\u0435\u0447\u044c \u0432 \u0442\u0440\u0430\u043d\u0441\u043f\u043e\u0440\u0442\u0435 \u0438 \u043a\u0430\u0444\u0435, \u0441\u043d\u0438\u0436\u0430\u0435\u0442 \u0440\u0430\u0437\u0434\u0440\u0430\u0436\u0430\u044e\u0449\u0438\u0435 \u0448\u0443\u043c\u044b \u0438 \u0434\u0435\u043b\u0430\u0435\u0442 \u0437\u0432\u0443\u043a \u0431\u043e\u043b\u0435\u0435 \u043a\u043e\u043c\u0444\u043e\u0440\u0442\u043d\u044b\u043c \u0432 \u0442\u0435\u0447\u0435\u043d\u0438\u0435 \u0434\u043d\u044f."
+private const val SAFE_LISTENING_TITLE =
+    "\u0411\u0435\u0437\u043e\u043f\u0430\u0441\u043d\u043e\u0435 \u043f\u0440\u043e\u0441\u043b\u0443\u0448\u0438\u0432\u0430\u043d\u0438\u0435"
+private const val CURRENT_LEVEL_LABEL =
+    "\u0422\u0435\u043a\u0443\u0449\u0438\u0439 \u0443\u0440\u043e\u0432\u0435\u043d\u044c:"
+private const val REMAINING_TIME_LABEL =
+    "\u041e\u0441\u0442\u0430\u043b\u043e\u0441\u044c \u0431\u0435\u0437\u043e\u043f\u0430\u0441\u043d\u043e\u0433\u043e \u043f\u0440\u043e\u0441\u043b\u0443\u0448\u0438\u0432\u0430\u043d\u0438\u044f:"
+private const val SAFE_LISTENING_HINT =
+    "\u042d\u0442\u0438 \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u044f \u043d\u0443\u0436\u043d\u044b \u0434\u043b\u044f \u043f\u0440\u0435\u0434\u0443\u043f\u0440\u0435\u0436\u0434\u0435\u043d\u0438\u044f \u0438 \u043d\u0435 \u044f\u0432\u043b\u044f\u044e\u0442\u0441\u044f \u043c\u0435\u0434\u0438\u0446\u0438\u043d\u0441\u043a\u0438\u043c \u0438\u0437\u043c\u0435\u0440\u0435\u043d\u0438\u0435\u043c."

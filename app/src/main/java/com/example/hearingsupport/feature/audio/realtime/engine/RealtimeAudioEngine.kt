@@ -26,6 +26,7 @@ class RealtimeAudioEngine(
     private val running = AtomicBoolean(false)
 
     private val consumers = CopyOnWriteArrayList<AudioBlockConsumer>()
+    private val outputConsumers = CopyOnWriteArrayList<AudioBlockConsumer>()
     private val gainMultiplier = AtomicReference(1f)
 
     fun setGainMultiplier(multiplier: Float) {
@@ -38,6 +39,14 @@ class RealtimeAudioEngine(
 
     fun removeConsumer(consumer: AudioBlockConsumer) {
         consumers.remove(consumer)
+    }
+
+    fun addOutputConsumer(consumer: AudioBlockConsumer) {
+        outputConsumers.add(consumer)
+    }
+
+    fun removeOutputConsumer(consumer: AudioBlockConsumer) {
+        outputConsumers.remove(consumer)
     }
 
     fun applyEq(profile: List<EqBandUi>) {
@@ -124,6 +133,10 @@ class RealtimeAudioEngine(
                         outputBuffer[i] = scaled
                             .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
                             .toShort()
+                    }
+
+                    for (c in outputConsumers) {
+                        c.onAudioBlock(outputBuffer, read, sampleRate)
                     }
 
                     track?.write(outputBuffer, 0, read)

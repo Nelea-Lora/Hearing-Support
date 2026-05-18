@@ -10,6 +10,7 @@ import com.example.hearingsupport.data.local.db.KeywordDao
 import com.example.hearingsupport.data.local.db.SituationDao
 import com.example.hearingsupport.data.local.db.TrackedSoundDao
 import com.example.hearingsupport.data.local.db.UserDao
+import com.example.hearingsupport.data.repository.DataStoreSafeListeningRepository
 import com.example.hearingsupport.data.repository.LocalContactsRepository
 import com.example.hearingsupport.data.repository.LocalHearingProfileRepository
 import com.example.hearingsupport.data.repository.LocalHearingTestRepository
@@ -24,6 +25,7 @@ import com.example.hearingsupport.domain.repository.ContactsRepository
 import com.example.hearingsupport.domain.repository.HearingProfileRepository
 import com.example.hearingsupport.domain.repository.HearingTestRepository
 import com.example.hearingsupport.domain.repository.KeywordRepository
+import com.example.hearingsupport.domain.repository.SafeListeningRepository
 import com.example.hearingsupport.domain.repository.SessionRepository
 import com.example.hearingsupport.domain.repository.SituationRepository
 import com.example.hearingsupport.domain.repository.TrackedSoundRepository
@@ -110,4 +112,8 @@ abstract class RepoModule {
     @Binds
     @Singleton
     abstract fun bindContactsRepository(impl: LocalContactsRepository): ContactsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSafeListeningRepository(impl: DataStoreSafeListeningRepository): SafeListeningRepository
 }

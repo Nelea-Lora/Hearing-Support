@@ -1,9 +1,8 @@
 package com.example.hearingsupport.di
 
 import android.content.Context
+import com.example.hearingsupport.data.local.datastore.SafeListeningStore
 import com.example.hearingsupport.data.local.datastore.SessionStore
-import com.example.hearingsupport.data.repository.LocalSessionRepository
-import com.example.hearingsupport.domain.repository.SessionRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -19,4 +18,9 @@ object SessionModule {
     @Singleton
     fun provideSessionStore(@ApplicationContext context: Context): SessionStore =
         SessionStore(context)
+
+    @Provides
+    @Singleton
+    fun provideSafeListeningStore(@ApplicationContext context: Context): SafeListeningStore =
+        SafeListeningStore(context)
 }
