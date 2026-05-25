@@ -200,7 +200,7 @@ fun AppNavHost(
             val vm: WordSettingsViewModel = hiltViewModel(backStackEntry)
 
             WordSettingsRoute(
-                onOpenDrawer = onOpenDrawer,
+                onOpenDrawer = { navController.popBackStack() },
                 vm = vm
             )
         }

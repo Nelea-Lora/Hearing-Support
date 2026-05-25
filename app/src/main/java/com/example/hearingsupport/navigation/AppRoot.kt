@@ -136,7 +136,7 @@ private fun DrawerContent(
                 .fillMaxHeight()
                 .background(
                     Brush.verticalGradient(
-                        listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer)
+                        listOf(MaterialTheme.colorScheme.primary, Color(0xFF2F2448))
                     )
                 )
                 .padding(top = 26.dp, start = 16.dp, end = 16.dp, bottom = 18.dp),

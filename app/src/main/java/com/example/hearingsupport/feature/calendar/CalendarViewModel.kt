@@ -61,9 +61,8 @@ class CalendarViewModel @Inject constructor(
 
                     tests.value = loaded
 
-                    val firstDate = loaded.firstOrNull()?.date
-                    selectedDate.value = firstDate ?: today
-                    yearMonth.value = YearMonth.from(firstDate ?: today)
+                    selectedDate.value = today
+                    yearMonth.value = YearMonth.from(today)
 
                     isLoading.value = false
                 }
