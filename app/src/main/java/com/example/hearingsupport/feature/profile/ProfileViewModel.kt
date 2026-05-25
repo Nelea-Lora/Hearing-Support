@@ -5,14 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.example.hearingsupport.domain.repository.SessionRepository
 import com.example.hearingsupport.domain.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -22,28 +20,25 @@ class ProfileViewModel @Inject constructor(
     private val sessionRepository: SessionRepository
 ) : ViewModel() {
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<ProfileUiState> =
-        sessionRepository.currentUserId
-            .filterNotNull()
-            .flatMapLatest { userId ->
-                flow {
+    private val _uiState = MutableStateFlow(ProfileUiState(isLoading = true))
+    val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            sessionRepository.currentUserId
+                .filterNotNull()
+                .collect { userId ->
+                    _uiState.update { it.copy(isLoading = true) }
                     val user = userRepository.getUser(userId)
-                    emit(
-                        ProfileUiState(
-                            userId = user?.id,
-                            username = user?.username.orEmpty(),
-                            email = user?.email.orEmpty(),
-                            isLoading = false
-                        )
+                    _uiState.value = ProfileUiState(
+                        userId = user?.id,
+                        username = user?.username.orEmpty(),
+                        email = user?.email.orEmpty(),
+                        isLoading = false
                     )
                 }
-            }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(5000),
-                ProfileUiState(isLoading = true)
-            )
+        }
+    }
 
     fun saveProfile(username: String, email: String) {
         val name = username.trim()
@@ -57,6 +52,13 @@ class ProfileViewModel @Inject constructor(
                 username = name,
                 email = mail
             )
+            _uiState.update {
+                it.copy(
+                    username = name,
+                    email = mail,
+                    isLoading = false
+                )
+            }
         }
     }
 }

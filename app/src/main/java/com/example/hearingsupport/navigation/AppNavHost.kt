@@ -200,7 +200,7 @@ fun AppNavHost(
             val vm: WordSettingsViewModel = hiltViewModel(backStackEntry)
 
             WordSettingsRoute(
-                onOpenDrawer = { navController.popBackStack() },
+                onOpenDrawer = onOpenDrawer,
                 vm = vm
             )
         }
@@ -216,7 +216,17 @@ fun AppNavHost(
             val vm: WordSettingsViewModel = hiltViewModel(backStackEntry)
 
             WordSettingsRoute(
-                onOpenDrawer = onOpenDrawer,
+                onOpenDrawer = {
+                    val returnedToSituations = navController.popBackStack(
+                        route = Routes.Situations,
+                        inclusive = false
+                    )
+                    if (!returnedToSituations) {
+                        navController.navigate(Routes.Situations) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
                 vm = vm
             )
         }
