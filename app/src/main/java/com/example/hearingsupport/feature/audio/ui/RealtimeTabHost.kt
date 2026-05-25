@@ -2,8 +2,10 @@ package com.example.hearingsupport.feature.audio.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
@@ -26,6 +28,13 @@ fun RealtimeTabHost(
     val isFilterOn by vm.isRealtimeFilterOn.collectAsStateWithLifecycle()
     val userProfile by vm.userProfile.collectAsStateWithLifecycle()
     val hasHearingTestResult by vm.hasHearingTestResult.collectAsStateWithLifecycle()
+    val isHeadphonesConnected by vm.isHeadphonesConnected.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        vm.messages.collect { message ->
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     fun hasMicPermission(): Boolean {
         return ContextCompat.checkSelfPermission(
@@ -41,8 +50,6 @@ fun RealtimeTabHost(
     }
 
     fun toggleRealtime() {
-        if (!hasHearingTestResult) return
-
         if (isRealtimeOn) {
             vm.setRealtimeOn(false)
         } else {
@@ -65,6 +72,7 @@ fun RealtimeTabHost(
         onFilterToggle = { vm.toggleRealtimeFilter() },
         filterEnabled = userProfile.isNotEmpty(),
         hasHearingTestResult = hasHearingTestResult,
+        isHeadphonesConnected = isHeadphonesConnected,
         onOpenHearingTest = onOpenHearingTest,
         onOpenWordSettings = onOpenWordSettings,
         onOpenSoundSettings = onOpenSoundSettings

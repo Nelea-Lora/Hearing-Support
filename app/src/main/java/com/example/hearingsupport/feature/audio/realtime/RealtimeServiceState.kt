@@ -1,7 +1,10 @@
 package com.example.hearingsupport.feature.audio.realtime
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,6 +19,8 @@ class RealtimeServiceState @Inject constructor() {
     val speechToTextPartial: StateFlow<String> = _speechToTextPartial.asStateFlow()
     private val _speechToTextFinal = MutableStateFlow("")
     val speechToTextFinal: StateFlow<String> = _speechToTextFinal.asStateFlow()
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
 
     fun setRunning(value: Boolean) {
         _isRunning.value = value
@@ -41,5 +46,9 @@ class RealtimeServiceState @Inject constructor() {
     fun resetSpeechToText() {
         _isSpeechToTextEnabled.value = false
         clearSpeechToTextResults()
+    }
+
+    fun showMessage(message: String) {
+        _messages.tryEmit(message)
     }
 }

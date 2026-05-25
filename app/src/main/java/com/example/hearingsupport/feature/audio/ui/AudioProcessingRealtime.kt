@@ -50,6 +50,7 @@ fun RealtimeTab(
     onFilterToggle: () -> Unit,
     filterEnabled: Boolean,
     hasHearingTestResult: Boolean,
+    isHeadphonesConnected: Boolean,
     onOpenHearingTest: () -> Unit,
     onOpenWordSettings: () -> Unit,
     onOpenSoundSettings: () -> Unit
@@ -88,7 +89,11 @@ fun RealtimeTab(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
+                    color = if (isHeadphonesConnected) {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.errorContainer
+                    }
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -103,12 +108,12 @@ fun RealtimeTab(
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = HEADPHONES_HINT_TITLE,
+                                text = if (isHeadphonesConnected) HEADPHONES_HINT_TITLE else HEADPHONES_REQUIRED_TITLE,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = HEADPHONES_HINT_TEXT,
+                                text = if (isHeadphonesConnected) HEADPHONES_HINT_TEXT else HEADPHONES_REQUIRED_TEXT,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -126,10 +131,13 @@ fun RealtimeTab(
             )
 
             Surface(
-                color = if (hasHearingTestResult) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (isHeadphonesConnected || isRealtimeOn) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 shape = RoundedCornerShape(999.dp),
                 modifier = Modifier.clickable(
-                    enabled = hasHearingTestResult,
                     onClick = onToggle
                 )
             ) {
@@ -158,8 +166,8 @@ fun RealtimeTab(
 
             if (!hasHearingTestResult) {
                 Text(
-                    text = HEARING_TEST_REQUIRED_TEXT,
-                    color = MaterialTheme.colorScheme.error,
+                    text = HEARING_TEST_RECOMMENDED_TEXT,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.widthIn(max = 320.dp)
@@ -178,7 +186,7 @@ fun RealtimeTab(
 
             Button(
                 onClick = onFilterToggle,
-                enabled = filterEnabled && hasHearingTestResult,
+                enabled = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -191,6 +199,16 @@ fun RealtimeTab(
                 )
             ) {
                 Text(if (isFilterOn) FILTER_ENABLED_TEXT else FILTER_DISABLED_TEXT)
+            }
+
+            if (!filterEnabled) {
+                Text(
+                    text = FILTER_REQUIRES_TEST_TEXT,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = 320.dp)
+                )
             }
 
             OutlinedButton(
@@ -314,18 +332,24 @@ private const val HEADPHONES_HINT_TITLE =
     "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 \u043d\u0430\u0443\u0448\u043d\u0438\u043a\u0438"
 private const val HEADPHONES_HINT_TEXT =
     "\u0414\u043b\u044f \u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u043e\u0439 \u0440\u0430\u0431\u043e\u0442\u044b \u043d\u0430\u0434\u0435\u043d\u044c\u0442\u0435 \u043d\u0430\u0443\u0448\u043d\u0438\u043a\u0438 \u043f\u0435\u0440\u0435\u0434 \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u0435\u043c \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0438 \u0437\u0432\u0443\u043a\u0430."
+private const val HEADPHONES_REQUIRED_TITLE =
+    "\u041d\u0430\u0443\u0448\u043d\u0438\u043a\u0438 \u043d\u0435 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u044b"
+private const val HEADPHONES_REQUIRED_TEXT =
+    "\u041f\u043e\u0434\u043a\u043b\u044e\u0447\u0438\u0442\u0435 \u043d\u0430\u0443\u0448\u043d\u0438\u043a\u0438, \u0447\u0442\u043e\u0431\u044b \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0443 \u0437\u0432\u0443\u043a\u0430 \u0432 \u0440\u0435\u0430\u043b\u044c\u043d\u043e\u043c \u0432\u0440\u0435\u043c\u0435\u043d\u0438."
 private const val STOP_HINT_TEXT =
     "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u0437\u043d\u0430\u0447\u043e\u043a \u043c\u0438\u043a\u0440\u043e\u0444\u043e\u043d\u0430, \u0447\u0442\u043e\u0431\u044b \u043e\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0443."
 private const val START_HINT_TEXT =
     "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u0437\u043d\u0430\u0447\u043e\u043a \u043c\u0438\u043a\u0440\u043e\u0444\u043e\u043d\u0430, \u0447\u0442\u043e\u0431\u044b \u043d\u0430\u0447\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0443."
-private const val HEARING_TEST_REQUIRED_TEXT =
-    "\u041f\u0435\u0440\u0435\u0434 \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u0435\u043c \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0438 \u043d\u0435\u043e\u0431\u0445\u043e\u0434\u0438\u043c\u043e \u043f\u0440\u043e\u0439\u0442\u0438 \u0442\u0435\u0441\u0442 \u0441\u043b\u0443\u0445\u0430."
+private const val HEARING_TEST_RECOMMENDED_TEXT =
+    "\u0414\u043b\u044f \u043f\u0435\u0440\u0441\u043e\u043d\u0430\u043b\u0438\u0437\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u043e\u0439 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0436\u0435\u043b\u0430\u0442\u0435\u043b\u044c\u043d\u043e \u043f\u0440\u043e\u0439\u0442\u0438 \u0442\u0435\u0441\u0442 \u0441\u043b\u0443\u0445\u0430. \u0411\u0430\u0437\u043e\u0432\u0430\u044f \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0430, \u0434\u0435\u0442\u0435\u043a\u0446\u0438\u044f \u0441\u043b\u043e\u0432, \u0437\u0432\u0443\u043a\u043e\u0432 \u0438 \u043f\u0435\u0440\u0435\u0432\u043e\u0434 \u0440\u0435\u0447\u0438 \u0432 \u0442\u0435\u043a\u0441\u0442 \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u044b."
 private const val OPEN_HEARING_TEST_TEXT =
     "\u041f\u0435\u0440\u0435\u0439\u0442\u0438 \u043a \u0442\u0435\u0441\u0442\u0443 \u0441\u043b\u0443\u0445\u0430"
 private const val FILTER_ENABLED_TEXT =
     "\u041f\u0440\u043e\u0444\u0438\u043b\u044c \u0441\u043b\u0443\u0445\u0430 \u0432\u043a\u043b\u044e\u0447\u0451\u043d"
 private const val FILTER_DISABLED_TEXT =
     "\u041f\u0440\u043e\u0444\u0438\u043b\u044c \u0441\u043b\u0443\u0445\u0430 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d"
+private const val FILTER_REQUIRES_TEST_TEXT =
+    "\u0414\u043b\u044f \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u0438\u043d\u0434\u0438\u0432\u0438\u0434\u0443\u0430\u043b\u044c\u043d\u043e\u0439 \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0438 \u0437\u0432\u0443\u043a\u0430 \u043d\u0435\u043e\u0431\u0445\u043e\u0434\u0438\u043c\u043e \u043f\u0440\u043e\u0439\u0442\u0438 \u0442\u0435\u0441\u0442 \u0441\u043b\u0443\u0445\u0430."
 private const val OPEN_WORD_SETTINGS_TEXT =
     "\u041f\u0435\u0440\u0435\u0439\u0442\u0438 \u043a \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0435 \u0441\u043b\u043e\u0432"
 private const val OPEN_SOUND_SETTINGS_TEXT =

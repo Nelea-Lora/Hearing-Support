@@ -2,6 +2,10 @@ package com.example.hearingsupport.feature.audio.realtime
 
 import android.app.Service
 import android.content.Intent
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -62,6 +66,7 @@ class ListeningService : Service() {
     @Inject lateinit var situationRepository: SituationRepository
     @Inject lateinit var realtimeServiceState: RealtimeServiceState
     @Inject lateinit var safeListeningRepository: SafeListeningRepository
+    @Inject lateinit var headphonesMonitor: HeadphonesMonitor
 
     private var situationObserverJob: Job? = null
     private var engine: RealtimeAudioEngine? = null
@@ -82,6 +87,8 @@ class ListeningService : Service() {
     private var trackedSoundRestartJob: Job? = null
     private var speechToTextStartJob: Job? = null
     private var speechToTextStateJob: Job? = null
+    private var audioManager: AudioManager? = null
+    private var audioDeviceCallback: AudioDeviceCallback? = null
     private var cachedKeywordItems: List<KeywordItem> = emptyList()
     private var cachedTrackedSounds: List<TrackedSoundItem> = emptyList()
     private var situationVolume: Float = 1f
@@ -114,6 +121,7 @@ class ListeningService : Service() {
         )
 
         notifications = NotificationDispatcher(this).also { it.ensureChannels() }
+        registerAudioDeviceCallback()
 
         val eqController = EqController()
         engine = RealtimeAudioEngine(eqController)
@@ -186,6 +194,7 @@ class ListeningService : Service() {
 
     override fun onDestroy() {
         realtimeServiceState.setRunning(false)
+        unregisterAudioDeviceCallback()
         stopKeywords()
         stopTrackedSounds()
         stopSpeechToText()
@@ -245,6 +254,13 @@ class ListeningService : Service() {
         val engineRef = engine ?: return
 
         serviceScope.launch {
+            if (!headphonesMonitor.hasHeadphonesConnected()) {
+                realtimeServiceState.setRunning(false)
+                realtimeServiceState.showMessage(HEADPHONES_REQUIRED_MESSAGE)
+                stopSelf()
+                return@launch
+            }
+
             val userId = sessionRepository.currentUserId.first() ?: run {
                 realtimeServiceState.setRunning(false)
                 return@launch
@@ -253,6 +269,9 @@ class ListeningService : Service() {
             val domainProfile = profileRepository.getProfile(userId)
             val uiProfile = toUi(domainProfile)
             cachedProfile = uiProfile
+            if (cachedProfile.isEmpty()) {
+                filterEnabled = false
+            }
 
             startSituationObserver(userId)
 
@@ -298,6 +317,63 @@ class ListeningService : Service() {
         lastTrackedSoundAtMs.clear()
         safeListeningConsumer?.stop()
         engine?.stop()
+    }
+
+    private fun registerAudioDeviceCallback() {
+        val manager = getSystemService(AudioManager::class.java)
+        audioManager = manager
+        val callback = object : AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+                handleAudioDevicesChanged()
+            }
+
+            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
+                handleAudioDevicesChanged()
+            }
+        }
+        audioDeviceCallback = callback
+        manager.registerAudioDeviceCallback(callback, null)
+    }
+
+    private fun unregisterAudioDeviceCallback() {
+        val manager = audioManager ?: return
+        val callback = audioDeviceCallback ?: return
+        manager.unregisterAudioDeviceCallback(callback)
+        audioDeviceCallback = null
+        audioManager = null
+    }
+
+    private fun handleAudioDevicesChanged() {
+        if (!realtimeServiceState.isRunning.value) return
+        if (hasHeadphonesConnected()) return
+
+        realtimeServiceState.showMessage(HEADPHONES_DISCONNECTED_MESSAGE)
+        stopAll()
+        stopSelf()
+    }
+
+    private fun hasHeadphonesConnected(): Boolean {
+        val manager = audioManager ?: return headphonesMonitor.hasHeadphonesConnected()
+        return manager
+            .getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            .any { it.isHeadphonesOutput() }
+    }
+
+    private fun AudioDeviceInfo.isHeadphonesOutput(): Boolean {
+        return when (type) {
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_USB_HEADSET -> true
+            else -> {
+                val isHearingAid = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                    type == AudioDeviceInfo.TYPE_HEARING_AID
+                val isBleHeadset = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                isHearingAid || isBleHeadset
+            }
+        }
     }
 
     private class ActionProviderFromDomain(
@@ -555,5 +631,9 @@ class ListeningService : Service() {
 
     private companion object {
         const val TRACKED_SOUND_COOLDOWN_MS = 6_000L
+        const val HEADPHONES_REQUIRED_MESSAGE =
+            "Подключите наушники, чтобы включить обработку звука в реальном времени."
+        const val HEADPHONES_DISCONNECTED_MESSAGE =
+            "Наушники отключены. Обработка звука в реальном времени остановлена."
     }
 }

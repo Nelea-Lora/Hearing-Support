@@ -12,12 +12,18 @@ import javax.inject.Singleton
 
 @Singleton
 class ListeningServiceController @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val headphonesMonitor: HeadphonesMonitor,
+    private val realtimeServiceState: RealtimeServiceState
 ) {
     fun start() {
         val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)==
                 PackageManager.PERMISSION_GRANTED
         if (!ok) return
+        if (!headphonesMonitor.hasHeadphonesConnected()) {
+            realtimeServiceState.showMessage(HEADPHONES_REQUIRED_MESSAGE)
+            return
+        }
         val i = Intent(context, ListeningService::class.java).apply {
             setAction(ServiceActions.ACTION_START)
         }
@@ -53,5 +59,14 @@ class ListeningServiceController @Inject constructor(
             putExtra(ServiceActions.EXTRA_SPEECH_TO_TEXT_ENABLED, enabled)
         }
         context.startService(i)
+    }
+
+    fun showMessage(message: String) {
+        realtimeServiceState.showMessage(message)
+    }
+
+    private companion object {
+        const val HEADPHONES_REQUIRED_MESSAGE =
+            "Подключите наушники, чтобы включить обработку звука в реальном времени."
     }
 }
