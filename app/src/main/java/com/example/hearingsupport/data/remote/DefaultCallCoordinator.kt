@@ -17,6 +17,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -187,9 +188,16 @@ class DefaultCallCoordinator @Inject constructor(
     private fun observeCall(callId: String) {
         observeCallJob?.cancel()
         observeCallJob = scope.launch {
-            signalingRepository.observeSession(callId).collectLatest { session ->
-                handleSessionUpdate(session)
-            }
+            signalingRepository.observeSession(callId)
+                .catch { error ->
+                    Log.w("DefaultCallCoordinator", "Call session observer stopped for callId=$callId", error)
+                    if (_uiState.value.callId == callId) {
+                        markCallAsEnded(callId)
+                    }
+                }
+                .collectLatest { session ->
+                    handleSessionUpdate(session)
+                }
         }
     }
 
@@ -243,7 +251,12 @@ class DefaultCallCoordinator @Inject constructor(
 
         observeIncomingJob?.cancel()
         observeIncomingJob = scope.launch {
-            signalingRepository.observeIncomingCalls(currentUserId).collectLatest { calls ->
+            signalingRepository.observeIncomingCalls(currentUserId)
+                .catch { error ->
+                    Log.w("DefaultCallCoordinator", "Incoming calls observer stopped", error)
+                    _uiState.value = CallUiState()
+                }
+                .collectLatest { calls ->
                 val incoming = calls.firstOrNull() ?: return@collectLatest
 
                 if (_uiState.value.callId == incoming.callId && _uiState.value.status != CallStatus.ENDED) {
@@ -259,7 +272,7 @@ class DefaultCallCoordinator @Inject constructor(
                     isMicEnabled = true,
                     error = null
                 )
-            }
+                }
         }
     }
 
@@ -322,5 +335,16 @@ class DefaultCallCoordinator @Inject constructor(
     private fun toAgoraUid(userId: String): Int {
         val hash = userId.hashCode()
         return if (hash == Int.MIN_VALUE) 0 else abs(hash)
+    }
+
+    override fun clearForLogout() {
+        observeIncomingJob?.cancel()
+        observeIncomingJob = null
+        observeCallJob?.cancel()
+        observeCallJob = null
+        agoraCallManager.hangUp()
+        joinedCallId = null
+        suppressedCallIds.clear()
+        _uiState.value = CallUiState()
     }
 }

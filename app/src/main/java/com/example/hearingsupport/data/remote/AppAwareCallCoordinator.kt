@@ -25,6 +25,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -108,6 +109,11 @@ class AppAwareCallCoordinator @Inject constructor(
 
         scope.launch {
             sessionRepository.currentUserId.collectLatest { userId ->
+                if (userId == null) {
+                    clearForLogout()
+                    return@collectLatest
+                }
+
                 val hasHearingProfile = loadHasHearingProfile(userId)
                 if (!hasHearingProfile && agoraCallManager.isAudioProcessingEnabled.value) {
                     agoraCallManager.setAudioProcessingEnabled(false)
@@ -294,7 +300,13 @@ class AppAwareCallCoordinator @Inject constructor(
 
         observeIncomingJob?.cancel()
         observeIncomingJob = scope.launch {
-            signalingRepository.observeIncomingCalls(currentUserId).collectLatest { calls ->
+            signalingRepository.observeIncomingCalls(currentUserId)
+                .catch { error ->
+                    Log.w(TAG, "Incoming calls observer stopped", error)
+                    clearIncomingCallAlert()
+                    applyUiState(CallUiState(hasHearingProfile = _uiState.value.hasHearingProfile))
+                }
+                .collectLatest { calls ->
                 refreshHearingProfileAvailability()
                 val incoming = calls.firstOrNull { !suppressedCallIds.contains(it.callId) }
 
@@ -339,16 +351,23 @@ class AppAwareCallCoordinator @Inject constructor(
                         error = null
                     )
                 )
-            }
+                }
         }
     }
 
     private fun observeCall(callId: String) {
         observeCallJob?.cancel()
         observeCallJob = scope.launch {
-            signalingRepository.observeSession(callId).collectLatest { session ->
-                handleSessionUpdate(session)
-            }
+            signalingRepository.observeSession(callId)
+                .catch { error ->
+                    Log.w(TAG, "Call session observer stopped for callId=$callId", error)
+                    if (_uiState.value.callId == callId) {
+                        markCallAsEnded(callId)
+                    }
+                }
+                .collectLatest { session ->
+                    handleSessionUpdate(session)
+                }
         }
     }
 
@@ -587,11 +606,28 @@ class AppAwareCallCoordinator @Inject constructor(
         return if (hash == Int.MIN_VALUE) 0 else abs(hash)
     }
 
+    override fun clearForLogout() {
+        observeIncomingJob?.cancel()
+        observeIncomingJob = null
+        observeCallJob?.cancel()
+        observeCallJob = null
+        clearIncomingCallAlert()
+        agoraCallManager.hangUp()
+        agoraCallManager.setAudioProcessingEnabled(false)
+        joinedCallId = null
+        suppressedCallIds.clear()
+        applyUiState(CallUiState())
+    }
+
     private suspend fun awaitSession(callId: String): SignalingSession? {
         return withTimeoutOrNull(5_000L) {
             signalingRepository.observeSession(callId)
                 .filterNotNull()
                 .first()
         }
+    }
+
+    private companion object {
+        const val TAG = "AppAwareCallCoordinator"
     }
 }

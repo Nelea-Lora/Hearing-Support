@@ -11,4 +11,5 @@ interface CallCoordinator {
     fun toggleAudioProcessing()
     fun hangUp()
     fun startIncomingObserver()
+    fun clearForLogout()
 }

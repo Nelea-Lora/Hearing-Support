@@ -1,5 +1,6 @@
 package com.example.hearingsupport.data.repository
 
+import android.util.Log
 import com.example.hearingsupport.data.remote.SignalingSession
 import com.example.hearingsupport.domain.repository.CallSignalingRepository
 import com.google.firebase.firestore.FirebaseFirestore
@@ -56,7 +57,9 @@ class FirestoreCallSignalingRepository @Inject constructor(
             .document(callId)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    close(error)
+                    Log.w(TAG, "Call session listener stopped for callId=$callId", error)
+                    trySend(null)
+                    close()
                     return@addSnapshotListener
                 }
 
@@ -73,7 +76,9 @@ class FirestoreCallSignalingRepository @Inject constructor(
             .whereEqualTo("calleeUserId", calleeUserId)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    close(error)
+                    Log.w(TAG, "Incoming calls listener stopped for calleeUserId=$calleeUserId", error)
+                    trySend(emptyList())
+                    close()
                     return@addSnapshotListener
                 }
 
@@ -96,5 +101,9 @@ class FirestoreCallSignalingRepository @Inject constructor(
             .document(callId)
             .update("status", "ended")
             .await()
+    }
+
+    private companion object {
+        const val TAG = "CallSignalingRepo"
     }
 }

@@ -21,6 +21,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -203,7 +204,12 @@ class ReliableCallCoordinator @Inject constructor(
 
         observeIncomingJob?.cancel()
         observeIncomingJob = scope.launch {
-            signalingRepository.observeIncomingCalls(currentUserId).collectLatest { calls ->
+            signalingRepository.observeIncomingCalls(currentUserId)
+                .catch { error ->
+                    Log.w("ReliableCallCoordinator", "Incoming calls observer stopped", error)
+                    _uiState.value = CallUiState()
+                }
+                .collectLatest { calls ->
                 val incoming = calls.firstOrNull { !suppressedCallIds.contains(it.callId) }
 
                 if (incoming == null) {
@@ -237,16 +243,23 @@ class ReliableCallCoordinator @Inject constructor(
                     isMicEnabled = true,
                     error = null
                 )
-            }
+                }
         }
     }
 
     private fun observeCall(callId: String) {
         observeCallJob?.cancel()
         observeCallJob = scope.launch {
-            signalingRepository.observeSession(callId).collectLatest { session ->
-                handleSessionUpdate(session)
-            }
+            signalingRepository.observeSession(callId)
+                .catch { error ->
+                    Log.w("ReliableCallCoordinator", "Call session observer stopped for callId=$callId", error)
+                    if (_uiState.value.callId == callId) {
+                        markCallAsEnded(callId)
+                    }
+                }
+                .collectLatest { session ->
+                    handleSessionUpdate(session)
+                }
         }
     }
 
@@ -392,5 +405,16 @@ class ReliableCallCoordinator @Inject constructor(
     private fun toAgoraUid(userId: String): Int {
         val hash = userId.hashCode()
         return if (hash == Int.MIN_VALUE) 0 else abs(hash)
+    }
+
+    override fun clearForLogout() {
+        observeIncomingJob?.cancel()
+        observeIncomingJob = null
+        observeCallJob?.cancel()
+        observeCallJob = null
+        agoraCallManager.hangUp()
+        joinedCallId = null
+        suppressedCallIds.clear()
+        _uiState.value = CallUiState()
     }
 }

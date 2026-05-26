@@ -2,6 +2,7 @@ package com.example.hearingsupport.feature.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.hearingsupport.domain.call.CallCoordinator
 import com.example.hearingsupport.domain.call.UsersDirectoryRepository
 import com.example.hearingsupport.domain.repository.SessionRepository
 import com.example.hearingsupport.domain.repository.User
@@ -32,7 +33,8 @@ class AuthViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val sessionRepository: SessionRepository,
     private val usersDirectoryRepository: UsersDirectoryRepository,
-    private val firebaseAuth: FirebaseAuth
+    private val firebaseAuth: FirebaseAuth,
+    private val callCoordinator: CallCoordinator
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AuthUiState())
@@ -176,8 +178,9 @@ class AuthViewModel @Inject constructor(
 
     fun logout() {
         viewModelScope.launch {
-            firebaseAuth.signOut()
+            callCoordinator.clearForLogout()
             sessionRepository.setCurrentUserId(null)
+            firebaseAuth.signOut()
         }
     }
 
