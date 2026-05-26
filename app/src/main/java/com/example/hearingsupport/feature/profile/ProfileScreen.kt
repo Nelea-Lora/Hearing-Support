@@ -59,12 +59,10 @@ fun ProfileScreen(
 
     var isEditing by rememberSaveable { mutableStateOf(false) }
     var editName by rememberSaveable { mutableStateOf("") }
-    var editEmail by rememberSaveable { mutableStateOf("") }
 
-    LaunchedEffect(uiState.username, uiState.email, isEditing) {
+    LaunchedEffect(uiState.username, isEditing) {
         if (!isEditing) {
             editName = uiState.username
-            editEmail = uiState.email
         }
     }
 
@@ -150,7 +148,6 @@ fun ProfileScreen(
                             OutlinedButton(
                                 onClick = {
                                     editName = uiState.username
-                                    editEmail = uiState.email
                                     isEditing = true
                                 },
                                 shape = RoundedCornerShape(22.dp)
@@ -173,9 +170,9 @@ fun ProfileScreen(
                     ProfileField(
                         title = EMAIL_TITLE,
                         icon = Icons.Outlined.Email,
-                        value = if (isEditing) editEmail else uiState.email,
-                        editable = isEditing,
-                        onChange = { editEmail = it }
+                        value = uiState.email,
+                        editable = false,
+                        onChange = {}
                     )
 
                     ProfilePasswordField(
@@ -191,7 +188,7 @@ fun ProfileScreen(
                             onClick = {
                                 profileVm.saveProfile(
                                     username = editName,
-                                    email = editEmail
+                                    email = uiState.email
                                 )
                                 isEditing = false
                             },
