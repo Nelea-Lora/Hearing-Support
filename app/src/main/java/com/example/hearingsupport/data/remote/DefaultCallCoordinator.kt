@@ -185,6 +185,23 @@ class DefaultCallCoordinator @Inject constructor(
         _uiState.value = _uiState.value.copy(status = CallStatus.ENDED)
     }
 
+    override fun rejectIncomingCall(callId: String) {
+        if (callId.isBlank()) return
+
+        suppressedCallIds.add(callId)
+        if (_uiState.value.callId == callId) {
+            markCallAsEnded(callId)
+        }
+
+        scope.launch {
+            runCatching {
+                signalingRepository.endCall(callId)
+            }.onFailure { error ->
+                Log.w("DefaultCallCoordinator", "Failed to reject incoming call $callId", error)
+            }
+        }
+    }
+
     private fun observeCall(callId: String) {
         observeCallJob?.cancel()
         observeCallJob = scope.launch {

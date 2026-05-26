@@ -44,10 +44,14 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             sessionRepository.currentUserId.collect { id ->
                 if (id == null) {
+                    callCoordinator.clearForLogout()
                     _state.update { it.copy(currentUser = null) }
                 } else {
                     val user = userRepository.getUser(id)
                     _state.update { it.copy(currentUser = user) }
+                    if (firebaseAuth.currentUser != null) {
+                        callCoordinator.startIncomingObserver()
+                    }
                 }
             }
         }

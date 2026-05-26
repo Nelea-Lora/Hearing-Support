@@ -17,6 +17,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.hearingsupport.domain.call.IncomingCallNotifier
 import com.example.hearingsupport.feature.call.CallNotificationIntent
+import com.example.hearingsupport.feature.call.IncomingCallActionReceiver
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,9 +29,14 @@ class LocalizedIncomingCallNotifier @Inject constructor(
 
     private val notificationManager = NotificationManagerCompat.from(context)
     private val vibrationPattern = longArrayOf(0, 400, 250, 400, 250, 700)
+    private var activeCallId: String? = null
 
     override fun showIncomingCall(callId: String, callerName: String, showNotification: Boolean) {
-        startVibration()
+        if (activeCallId != callId) {
+            getVibrator()?.cancel()
+            activeCallId = callId
+            startVibration()
+        }
 
         if (!showNotification) {
             notificationManager.cancel(NOTIFICATION_ID)
@@ -54,11 +60,22 @@ class LocalizedIncomingCallNotifier @Inject constructor(
         val pendingIntent = launchIntent?.let {
             PendingIntent.getActivity(
                 context,
-                NOTIFICATION_ID,
+                callId.hashCode(),
                 it,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         }
+
+        val rejectIntent = Intent(context, IncomingCallActionReceiver::class.java).apply {
+            action = CallNotificationIntent.ACTION_REJECT_INCOMING_CALL
+            putExtra(CallNotificationIntent.EXTRA_CALL_ID, callId)
+        }
+        val rejectPendingIntent = PendingIntent.getBroadcast(
+            context,
+            callId.hashCode(),
+            rejectIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.sym_call_incoming)
@@ -72,6 +89,16 @@ class LocalizedIncomingCallNotifier @Inject constructor(
             .setOngoing(true)
             .setAutoCancel(false)
             .setContentIntent(pendingIntent)
+            .addAction(
+                android.R.drawable.sym_call_incoming,
+                ANSWER_ACTION_TEXT,
+                pendingIntent
+            )
+            .addAction(
+                android.R.drawable.ic_menu_close_clear_cancel,
+                REJECT_ACTION_TEXT,
+                rejectPendingIntent
+            )
             .build()
 
         if (
@@ -86,6 +113,7 @@ class LocalizedIncomingCallNotifier @Inject constructor(
     }
 
     override fun clearIncomingCall() {
+        activeCallId = null
         notificationManager.cancel(NOTIFICATION_ID)
         getVibrator()?.cancel()
     }
@@ -125,6 +153,8 @@ class LocalizedIncomingCallNotifier @Inject constructor(
         const val INCOMING_CALL_TITLE = "\u0412\u0445\u043e\u0434\u044f\u0449\u0438\u0439 \u0437\u0432\u043e\u043d\u043e\u043a"
         const val UNKNOWN_CALLER_TEXT = "\u041a\u0442\u043e-\u0442\u043e \u0437\u0432\u043e\u043d\u0438\u0442 \u0432\u0430\u043c"
         const val IS_CALLING_YOU = "\u0437\u0432\u043e\u043d\u0438\u0442 \u0432\u0430\u043c"
+        const val ANSWER_ACTION_TEXT = "\u041e\u0442\u0432\u0435\u0442\u0438\u0442\u044c"
+        const val REJECT_ACTION_TEXT = "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c"
         const val CHANNEL_NAME = "\u0412\u0445\u043e\u0434\u044f\u0449\u0438\u0435 \u0437\u0432\u043e\u043d\u043a\u0438"
         const val CHANNEL_DESCRIPTION = "\u0423\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u043e \u0432\u0445\u043e\u0434\u044f\u0449\u0438\u0445 \u0437\u0432\u043e\u043d\u043a\u0430\u0445"
     }

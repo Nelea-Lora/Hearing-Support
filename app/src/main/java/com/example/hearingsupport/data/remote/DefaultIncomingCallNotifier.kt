@@ -17,6 +17,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.hearingsupport.domain.call.IncomingCallNotifier
 import com.example.hearingsupport.feature.call.CallNotificationIntent
+import com.example.hearingsupport.feature.call.IncomingCallActionReceiver
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,9 +29,14 @@ class DefaultIncomingCallNotifier @Inject constructor(
 
     private val notificationManager = NotificationManagerCompat.from(context)
     private val vibrationPattern = longArrayOf(0, 400, 250, 400, 250, 700)
+    private var activeCallId: String? = null
 
     override fun showIncomingCall(callId: String, callerName: String, showNotification: Boolean) {
-        startVibration()
+        if (activeCallId != callId) {
+            getVibrator()?.cancel()
+            activeCallId = callId
+            startVibration()
+        }
 
         if (!showNotification) {
             notificationManager.cancel(NOTIFICATION_ID)
@@ -54,11 +60,22 @@ class DefaultIncomingCallNotifier @Inject constructor(
         val pendingIntent = launchIntent?.let {
             PendingIntent.getActivity(
                 context,
-                NOTIFICATION_ID,
+                callId.hashCode(),
                 it,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         }
+
+        val rejectIntent = Intent(context, IncomingCallActionReceiver::class.java).apply {
+            action = CallNotificationIntent.ACTION_REJECT_INCOMING_CALL
+            putExtra(CallNotificationIntent.EXTRA_CALL_ID, callId)
+        }
+        val rejectPendingIntent = PendingIntent.getBroadcast(
+            context,
+            callId.hashCode(),
+            rejectIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.sym_call_incoming)
@@ -72,6 +89,16 @@ class DefaultIncomingCallNotifier @Inject constructor(
             .setOngoing(true)
             .setAutoCancel(false)
             .setContentIntent(pendingIntent)
+            .addAction(
+                android.R.drawable.sym_call_incoming,
+                "\u041e\u0442\u0432\u0435\u0442\u0438\u044c",
+                pendingIntent
+            )
+            .addAction(
+                android.R.drawable.ic_menu_close_clear_cancel,
+                "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c",
+                rejectPendingIntent
+            )
             .build()
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -85,6 +112,7 @@ class DefaultIncomingCallNotifier @Inject constructor(
     }
 
     override fun clearIncomingCall() {
+        activeCallId = null
         notificationManager.cancel(NOTIFICATION_ID)
         getVibrator()?.cancel()
     }

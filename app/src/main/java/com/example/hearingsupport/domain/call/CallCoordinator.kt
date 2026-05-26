@@ -7,6 +7,7 @@ interface CallCoordinator {
     val uiState: StateFlow<CallUiState>
     suspend fun startOutgoingCall(calleeUserId: String, calleeName: String)
     suspend fun acceptIncomingCall(callId: String, peerUserId: String, peerName: String, offerSdp: String)
+    fun rejectIncomingCall(callId: String)
     fun toggleMic()
     fun toggleAudioProcessing()
     fun hangUp()

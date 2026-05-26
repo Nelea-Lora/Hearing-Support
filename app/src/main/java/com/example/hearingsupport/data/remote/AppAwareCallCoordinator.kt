@@ -295,6 +295,25 @@ class AppAwareCallCoordinator @Inject constructor(
         markCallAsEnded(callId)
     }
 
+    override fun rejectIncomingCall(callId: String) {
+        if (callId.isBlank()) return
+
+        suppressedCallIds.add(callId)
+        clearIncomingCallAlert()
+
+        if (_uiState.value.callId == callId) {
+            markCallAsEnded(callId)
+        }
+
+        scope.launch {
+            runCatching {
+                signalingRepository.endCall(callId)
+            }.onFailure { error ->
+                Log.w(TAG, "Failed to reject incoming call $callId", error)
+            }
+        }
+    }
+
     override fun startIncomingObserver() {
         val currentUserId = authSessionProvider.currentUserId() ?: return
 

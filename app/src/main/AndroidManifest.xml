@@ -43,6 +43,10 @@
             android:name=".feature.audio.realtime.ListeningService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+
+        <receiver
+            android:name=".feature.call.IncomingCallActionReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

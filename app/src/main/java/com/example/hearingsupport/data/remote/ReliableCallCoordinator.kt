@@ -199,6 +199,23 @@ class ReliableCallCoordinator @Inject constructor(
         markCallAsEnded(callId)
     }
 
+    override fun rejectIncomingCall(callId: String) {
+        if (callId.isBlank()) return
+
+        suppressedCallIds.add(callId)
+        if (_uiState.value.callId == callId) {
+            markCallAsEnded(callId)
+        }
+
+        scope.launch {
+            runCatching {
+                signalingRepository.endCall(callId)
+            }.onFailure { error ->
+                Log.w("ReliableCallCoordinator", "Failed to reject incoming call $callId", error)
+            }
+        }
+    }
+
     override fun startIncomingObserver() {
         val currentUserId = authSessionProvider.currentUserId() ?: return
 
