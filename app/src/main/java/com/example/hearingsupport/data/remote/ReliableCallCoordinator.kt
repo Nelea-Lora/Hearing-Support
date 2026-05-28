@@ -61,6 +61,32 @@ class ReliableCallCoordinator @Inject constructor(
                         else -> Unit
                     }
                 }
+
+                when (state) {
+                    CallStatus.CONNECTED -> agoraCallManager.startTranscription()
+                    CallStatus.IDLE,
+                    CallStatus.ENDED,
+                    CallStatus.ERROR -> agoraCallManager.stopTranscription()
+                    else -> Unit
+                }
+            }
+        }
+
+        scope.launch {
+            agoraCallManager.transcriptionText.collectLatest { text ->
+                _uiState.value = _uiState.value.copy(transcriptionText = text)
+            }
+        }
+
+        scope.launch {
+            agoraCallManager.isTranscriptionActive.collectLatest { active ->
+                _uiState.value = _uiState.value.copy(isTranscriptionActive = active)
+            }
+        }
+
+        scope.launch {
+            agoraCallManager.transcriptionError.collectLatest { error ->
+                _uiState.value = _uiState.value.copy(transcriptionError = error)
             }
         }
 
@@ -208,6 +234,7 @@ class ReliableCallCoordinator @Inject constructor(
             suppressedCallIds.add(callId)
         }
 
+        agoraCallManager.stopTranscription()
         agoraCallManager.hangUp()
         joinedCallId = null
         observeCallJob?.cancel()
@@ -356,6 +383,7 @@ class ReliableCallCoordinator @Inject constructor(
             session.status.equals("ended", ignoreCase = true) ||
             session.status.equals("rejected", ignoreCase = true)
         ) {
+            agoraCallManager.stopTranscription()
             agoraCallManager.hangUp()
             joinedCallId = null
             observeCallJob?.cancel()
@@ -454,6 +482,7 @@ class ReliableCallCoordinator @Inject constructor(
         observeIncomingJob = null
         observeCallJob?.cancel()
         observeCallJob = null
+        agoraCallManager.stopTranscription()
         agoraCallManager.hangUp()
         joinedCallId = null
         suppressedCallIds.clear()

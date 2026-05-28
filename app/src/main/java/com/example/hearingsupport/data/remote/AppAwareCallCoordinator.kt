@@ -79,6 +79,14 @@ class AppAwareCallCoordinator @Inject constructor(
                         else -> Unit
                     }
                 }
+
+                when (state) {
+                    CallStatus.CONNECTED -> agoraCallManager.startTranscription()
+                    CallStatus.IDLE,
+                    CallStatus.ENDED,
+                    CallStatus.ERROR -> agoraCallManager.stopTranscription()
+                    else -> Unit
+                }
             }
         }
 
@@ -87,6 +95,24 @@ class AppAwareCallCoordinator @Inject constructor(
                 if (!message.isNullOrBlank()) {
                     applyUiState(_uiState.value.copy(error = message))
                 }
+            }
+        }
+
+        scope.launch {
+            agoraCallManager.transcriptionText.collectLatest { text ->
+                applyUiState(_uiState.value.copy(transcriptionText = text))
+            }
+        }
+
+        scope.launch {
+            agoraCallManager.isTranscriptionActive.collectLatest { active ->
+                applyUiState(_uiState.value.copy(isTranscriptionActive = active))
+            }
+        }
+
+        scope.launch {
+            agoraCallManager.transcriptionError.collectLatest { error ->
+                applyUiState(_uiState.value.copy(transcriptionError = error))
             }
         }
 
@@ -308,6 +334,7 @@ class AppAwareCallCoordinator @Inject constructor(
         }
 
         clearIncomingCallAlert()
+        agoraCallManager.stopTranscription()
         agoraCallManager.hangUp()
         joinedCallId = null
         observeCallJob?.cancel()
@@ -475,6 +502,7 @@ class AppAwareCallCoordinator @Inject constructor(
             session.status.equals("rejected", ignoreCase = true)
         ) {
             clearIncomingCallAlert()
+            agoraCallManager.stopTranscription()
             agoraCallManager.hangUp()
             joinedCallId = null
             observeCallJob?.cancel()
@@ -662,6 +690,7 @@ class AppAwareCallCoordinator @Inject constructor(
         observeCallJob?.cancel()
         observeCallJob = null
         clearIncomingCallAlert()
+        agoraCallManager.stopTranscription()
         agoraCallManager.hangUp()
         agoraCallManager.setAudioProcessingEnabled(false)
         joinedCallId = null

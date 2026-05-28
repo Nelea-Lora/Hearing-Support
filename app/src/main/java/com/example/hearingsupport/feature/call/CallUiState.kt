@@ -10,5 +10,8 @@ data class CallUiState(
     val isMicEnabled: Boolean = true,
     val isAudioProcessingEnabled: Boolean = false,
     val hasHearingProfile: Boolean = false,
+    val transcriptionText: String = "",
+    val isTranscriptionActive: Boolean = false,
+    val transcriptionError: String? = null,
     val error: String? = null
 )

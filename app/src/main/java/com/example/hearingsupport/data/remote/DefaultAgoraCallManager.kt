@@ -23,7 +23,8 @@ import kotlinx.coroutines.flow.asStateFlow
 @Singleton
 class DefaultAgoraCallManager @Inject constructor(
     @ApplicationContext context: Context,
-    private val callPlaybackAudioProcessor: CallPlaybackAudioProcessor
+    private val callPlaybackAudioProcessor: CallPlaybackAudioProcessor,
+    private val callSpeechToTextProcessor: CallSpeechToTextProcessor
 ) : AgoraCallManager {
 
     private val appContext = context
@@ -31,6 +32,9 @@ class DefaultAgoraCallManager @Inject constructor(
     private val _connectionState = MutableStateFlow(CallStatus.IDLE)
     override val connectionState: StateFlow<CallStatus> = _connectionState.asStateFlow()
     override val isAudioProcessingEnabled: StateFlow<Boolean> = callPlaybackAudioProcessor.isEnabled
+    override val transcriptionText: StateFlow<String> = callSpeechToTextProcessor.transcriptionText
+    override val isTranscriptionActive: StateFlow<Boolean> = callSpeechToTextProcessor.isActive
+    override val transcriptionError: StateFlow<String?> = callSpeechToTextProcessor.error
     private val _lastErrorMessage = MutableStateFlow<String?>(null)
     override val lastErrorMessage: StateFlow<String?> = _lastErrorMessage.asStateFlow()
 
@@ -121,6 +125,13 @@ class DefaultAgoraCallManager @Inject constructor(
                 Log.d("AGORA_DEBUG", "Using playback audio frame fallback for processed call audio")
                 hasLoggedPlaybackFallbackSource = true
             }
+            callSpeechToTextProcessor.onAgoraAudioFrame(
+                samplesPerSec = samplesPerSec,
+                bytesPerSample = bytesPerSample,
+                channels = channels,
+                samplesPerChannel = samplesPerChannel,
+                buffer = buffer
+            )
             callPlaybackAudioProcessor.onPlaybackAudioFrame(
                 samplesPerSec = samplesPerSec,
                 bytesPerSample = bytesPerSample,
@@ -173,6 +184,13 @@ class DefaultAgoraCallManager @Inject constructor(
                 Log.d("AGORA_DEBUG", "Using before-mixing audio frames for processed call audio")
                 hasLoggedBeforeMixingSource = true
             }
+            callSpeechToTextProcessor.onAgoraAudioFrame(
+                samplesPerSec = samplesPerSec,
+                bytesPerSample = bytesPerSample,
+                channels = channels,
+                samplesPerChannel = samplesPerChannel,
+                buffer = buffer
+            )
             callPlaybackAudioProcessor.onPlaybackAudioFrame(
                 samplesPerSec = samplesPerSec,
                 bytesPerSample = bytesPerSample,
@@ -241,8 +259,17 @@ class DefaultAgoraCallManager @Inject constructor(
         rtcEngine?.let { applyPlaybackMode(it, enabled) }
     }
 
+    override fun startTranscription() {
+        callSpeechToTextProcessor.start()
+    }
+
+    override fun stopTranscription() {
+        callSpeechToTextProcessor.stop()
+    }
+
     override fun hangUp() {
         rtcEngine?.let { applyPlaybackMode(it, false) }
+        callSpeechToTextProcessor.stop()
         callPlaybackAudioProcessor.release()
         rtcEngine?.leaveChannel()
         rtcEngine = null
