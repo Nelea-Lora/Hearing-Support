@@ -2,6 +2,7 @@ package com.example.hearingsupport.feature.call
 
 data class CallUiState(
     val callId: String? = null,
+    val channelName: String = "",
     val peerUserId: String? = null,
     val peerName: String = "",
     val direction: CallDirection? = null,

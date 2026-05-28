@@ -44,6 +44,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.hearingsupport.feature.auth.AuthViewModel
+import com.example.hearingsupport.feature.call.IncomingCallLaunchRequest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -55,7 +56,7 @@ private data class DrawerItem(
 
 @Composable
 fun AppRoot(
-    openActiveCallRequests: Flow<Int>
+    openActiveCallRequests: Flow<IncomingCallLaunchRequest?>
 ) {
     val navController = rememberNavController()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)

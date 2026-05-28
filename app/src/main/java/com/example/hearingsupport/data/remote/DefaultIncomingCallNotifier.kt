@@ -15,6 +15,7 @@ import android.os.VibratorManager
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.example.hearingsupport.domain.call.IncomingCallNotificationAvailability
 import com.example.hearingsupport.domain.call.IncomingCallNotifier
 import com.example.hearingsupport.feature.call.CallNotificationIntent
 import com.example.hearingsupport.feature.call.IncomingCallActionReceiver
@@ -31,7 +32,13 @@ class DefaultIncomingCallNotifier @Inject constructor(
     private val vibrationPattern = longArrayOf(0, 400, 250, 400, 250, 700)
     private var activeCallId: String? = null
 
-    override fun showIncomingCall(callId: String, callerName: String, showNotification: Boolean) {
+    override fun showIncomingCall(
+        callId: String,
+        callerName: String,
+        channelName: String,
+        callerId: String,
+        showNotification: Boolean
+    ) {
         if (activeCallId != callId) {
             getVibrator()?.cancel()
             activeCallId = callId
@@ -55,6 +62,9 @@ class DefaultIncomingCallNotifier @Inject constructor(
                     )
                 putExtra(CallNotificationIntent.EXTRA_OPEN_ACTIVE_CALL, true)
                 putExtra(CallNotificationIntent.EXTRA_CALL_ID, callId)
+                putExtra(CallNotificationIntent.EXTRA_CHANNEL_NAME, channelName)
+                putExtra(CallNotificationIntent.EXTRA_CALLER_ID, callerId)
+                putExtra(CallNotificationIntent.EXTRA_CALLER_NAME, callerName)
             }
 
         val pendingIntent = launchIntent?.let {
@@ -69,6 +79,8 @@ class DefaultIncomingCallNotifier @Inject constructor(
         val rejectIntent = Intent(context, IncomingCallActionReceiver::class.java).apply {
             action = CallNotificationIntent.ACTION_REJECT_INCOMING_CALL
             putExtra(CallNotificationIntent.EXTRA_CALL_ID, callId)
+            putExtra(CallNotificationIntent.EXTRA_CHANNEL_NAME, channelName)
+            putExtra(CallNotificationIntent.EXTRA_CALLER_ID, callerId)
         }
         val rejectPendingIntent = PendingIntent.getBroadcast(
             context,
@@ -115,6 +127,30 @@ class DefaultIncomingCallNotifier @Inject constructor(
         activeCallId = null
         notificationManager.cancel(NOTIFICATION_ID)
         getVibrator()?.cancel()
+    }
+
+    override fun getNotificationAvailability(): IncomingCallNotificationAvailability {
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ActivityCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return IncomingCallNotificationAvailability(false, "Notifications permission is not granted")
+        }
+
+        if (!notificationManager.areNotificationsEnabled()) {
+            return IncomingCallNotificationAvailability(false, "App notifications are disabled")
+        }
+
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val channel = manager.getNotificationChannel(CHANNEL_ID)
+        if (channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE) {
+            return IncomingCallNotificationAvailability(false, "Incoming calls notification channel is disabled")
+        }
+
+        return IncomingCallNotificationAvailability(true)
     }
 
     private fun createChannel() {

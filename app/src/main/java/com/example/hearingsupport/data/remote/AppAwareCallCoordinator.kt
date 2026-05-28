@@ -177,6 +177,7 @@ class AppAwareCallCoordinator @Inject constructor(
         applyUiState(
             CallUiState(
                 callId = callId,
+                channelName = channelName,
                 peerUserId = calleeUserId,
                 peerName = calleeName,
                 direction = CallDirection.OUTGOING,
@@ -239,6 +240,7 @@ class AppAwareCallCoordinator @Inject constructor(
         applyUiState(
             CallUiState(
                 callId = callId,
+                channelName = session.channelName,
                 peerUserId = peerUserId,
                 peerName = peerName,
                 direction = CallDirection.INCOMING,
@@ -253,6 +255,31 @@ class AppAwareCallCoordinator @Inject constructor(
         signalingRepository.updateStatus(callId, "accepted")
         observeCall(callId)
         joinAgoraIfNeeded(session, currentUserId)
+    }
+
+    override fun prepareIncomingCall(
+        callId: String,
+        callerId: String,
+        callerName: String,
+        channelName: String
+    ) {
+        if (callId.isBlank() || suppressedCallIds.contains(callId)) return
+
+        applyUiState(
+            CallUiState(
+                callId = callId,
+                channelName = channelName,
+                peerUserId = callerId,
+                peerName = callerName.ifBlank { "\u0412\u0445\u043e\u0434\u044f\u0449\u0438\u0439 \u0432\u044b\u0437\u043e\u0432" },
+                direction = CallDirection.INCOMING,
+                status = CallStatus.RINGING,
+                isMicEnabled = true,
+                isAudioProcessingEnabled = _uiState.value.isAudioProcessingEnabled,
+                hasHearingProfile = _uiState.value.hasHearingProfile,
+                error = null
+            )
+        )
+        observeCall(callId)
     }
 
     override fun toggleMic() {
@@ -307,7 +334,7 @@ class AppAwareCallCoordinator @Inject constructor(
 
         scope.launch {
             runCatching {
-                signalingRepository.endCall(callId)
+                signalingRepository.updateStatus(callId, "rejected")
             }.onFailure { error ->
                 Log.w(TAG, "Failed to reject incoming call $callId", error)
             }
@@ -360,6 +387,7 @@ class AppAwareCallCoordinator @Inject constructor(
                 applyUiState(
                     CallUiState(
                         callId = incoming.callId,
+                        channelName = incoming.channelName,
                         peerUserId = incoming.callerUserId,
                         peerName = displayName,
                         direction = CallDirection.INCOMING,
@@ -426,6 +454,7 @@ class AppAwareCallCoordinator @Inject constructor(
         applyUiState(
             _uiState.value.copy(
                 callId = session.callId,
+                channelName = session.channelName,
                 status = mappedStatus
             )
         )
@@ -570,6 +599,8 @@ class AppAwareCallCoordinator @Inject constructor(
         incomingCallNotifier.showIncomingCall(
             callId = incomingCallId,
             callerName = state.peerName,
+            channelName = state.channelName,
+            callerId = state.peerUserId.orEmpty(),
             showNotification = showNotification
         )
         activeIncomingAlertCallId = incomingCallId

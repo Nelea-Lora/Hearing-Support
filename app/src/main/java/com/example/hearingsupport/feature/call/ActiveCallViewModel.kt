@@ -19,6 +19,15 @@ class ActiveCallViewModel @Inject constructor(
         callCoordinator.startIncomingObserver()
     }
 
+    fun prepareIncomingCall(request: IncomingCallLaunchRequest) {
+        callCoordinator.prepareIncomingCall(
+            callId = request.callId,
+            callerId = request.callerId,
+            callerName = request.callerName,
+            channelName = request.channelName
+        )
+    }
+
     fun acceptIncoming() {
         val state = uiState.value
         val callId = state.callId ?: return

@@ -21,7 +21,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "AGORA_APP_ID", "\"63422d685fe1445ca1b775046fb1e665\"")
-        buildConfigField("String", "AGORA_TEMP_TOKEN", "\"007eJxTYJDyW/90xo1PkZPuTJrzWWDjk0WBjCHl4i6h2xqqC2a//vVZgcHM2MTIKMXMwjQt1dDExDQ50TDJ3NzUwMQsLckw1czM9PIl0ayGQEaGCxstWBkZIBDE52NISc3Nj09OzMmJL8rPz2VgAABmBCW3\"")
+        buildConfigField("String", "AGORA_TEMP_TOKEN", "\"007eJxTYDhQHBB2QZvRz6jyU2TL3G03V23gPzrhmOasG7fd7ZMC69kVGMyMTYyMUswsTNNSDU1MTJMTDZPMzU0NTMzSkgxTzcxMWd0lshoCGRn4ktOYGRkgEMxnSEnNzY9PTszJiS/Kz89lYAAANewhEQ==\"")
         buildConfigField("String", "AGORA_TEMP_CHANNEL", "\"demo_call_room\"")
     }
 
@@ -85,6 +85,7 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:34.11.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-messaging")
 
     implementation("io.agora.rtc:voice-sdk:4.6.1")
 }

@@ -23,6 +23,7 @@ import com.example.hearingsupport.feature.calendar.CalendarScreen
 import com.example.hearingsupport.feature.call.ActiveCallViewModel
 import com.example.hearingsupport.feature.call.CallDirection
 import com.example.hearingsupport.feature.call.CallStatus
+import com.example.hearingsupport.feature.call.IncomingCallLaunchRequest
 import com.example.hearingsupport.feature.call.LocalizedActiveCallRoute
 import com.example.hearingsupport.feature.contacts.ContactsScreen
 import com.example.hearingsupport.feature.hearingtest.HearingTestResultsScreen
@@ -44,7 +45,7 @@ fun AppNavHost(
     navController: NavHostController,
     onOpenDrawer: () -> Unit,
     startDestination: String,
-    openActiveCallRequests: Flow<Int>,
+    openActiveCallRequests: Flow<IncomingCallLaunchRequest?>,
     modifier: Modifier = Modifier
 ) {
     val authVm: AuthViewModel = hiltViewModel()
@@ -81,11 +82,14 @@ fun AppNavHost(
     }
 
     LaunchedEffect(openActiveCallRequests) {
-        openActiveCallRequests.collectLatest { requestCount ->
-            if (requestCount <= 0) {
+        openActiveCallRequests.collectLatest { request ->
+            if (request == null) {
                 return@collectLatest
             }
             callVm.startIncomingObserver()
+            if (request.callId.isNotBlank()) {
+                callVm.prepareIncomingCall(request)
+            }
             navController.navigate(Routes.ActiveCall) {
                 launchSingleTop = true
             }

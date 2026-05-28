@@ -105,6 +105,7 @@ class ReliableCallCoordinator @Inject constructor(
 
         _uiState.value = CallUiState(
             callId = callId,
+            channelName = channelName,
             peerUserId = calleeUserId,
             peerName = calleeName,
             direction = CallDirection.OUTGOING,
@@ -153,6 +154,7 @@ class ReliableCallCoordinator @Inject constructor(
 
         _uiState.value = CallUiState(
             callId = callId,
+            channelName = session.channelName,
             peerUserId = peerUserId,
             peerName = peerName,
             direction = CallDirection.INCOMING,
@@ -164,6 +166,27 @@ class ReliableCallCoordinator @Inject constructor(
         signalingRepository.updateStatus(callId, "accepted")
         observeCall(callId)
         joinAgoraIfNeeded(session, currentUserId)
+    }
+
+    override fun prepareIncomingCall(
+        callId: String,
+        callerId: String,
+        callerName: String,
+        channelName: String
+    ) {
+        if (callId.isBlank() || suppressedCallIds.contains(callId)) return
+
+        _uiState.value = CallUiState(
+            callId = callId,
+            channelName = channelName,
+            peerUserId = callerId,
+            peerName = callerName.ifBlank { "Incoming call" },
+            direction = CallDirection.INCOMING,
+            status = CallStatus.RINGING,
+            isMicEnabled = true,
+            error = null
+        )
+        observeCall(callId)
     }
 
     override fun toggleMic() {
@@ -209,7 +232,7 @@ class ReliableCallCoordinator @Inject constructor(
 
         scope.launch {
             runCatching {
-                signalingRepository.endCall(callId)
+                signalingRepository.updateStatus(callId, "rejected")
             }.onFailure { error ->
                 Log.w("ReliableCallCoordinator", "Failed to reject incoming call $callId", error)
             }
@@ -253,6 +276,7 @@ class ReliableCallCoordinator @Inject constructor(
 
                 _uiState.value = CallUiState(
                     callId = incoming.callId,
+                    channelName = incoming.channelName,
                     peerUserId = incoming.callerUserId,
                     peerName = displayName,
                     direction = CallDirection.INCOMING,
@@ -313,6 +337,7 @@ class ReliableCallCoordinator @Inject constructor(
 
         _uiState.value = _uiState.value.copy(
             callId = session.callId,
+            channelName = session.channelName,
             status = mappedStatus
         )
 
