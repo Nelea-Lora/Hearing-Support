@@ -49,15 +49,23 @@ interface HearingTestDao {
     @Query("DELETE FROM hearing_thresholds WHERE testId NOT IN (SELECT id FROM hearing_tests)")
     suspend fun deleteOrphanThresholds(): Int
 
+    @Query("SELECT id FROM hearing_tests WHERE userId = :userId ORDER BY finishedAt DESC LIMIT 1")
+    suspend fun findLatestTestId(userId: Long): Long?
+
     @Transaction
     suspend fun pruneTests(
         userId: Long,
         keepCount: Int,
         finishedBefore: Long
     ): Int {
+        val latestTestId = findLatestTestId(userId)
         val expiredIds = findTestIdsFinishedBefore(userId, finishedBefore)
         val overflowIds = findTestIdsBeyondKeepLimit(userId, keepCount)
-        val testIdsToDelete = (expiredIds + overflowIds).distinct()
+
+        val testIdsToDelete = (expiredIds + overflowIds)
+            .distinct()
+            .filter { it != latestTestId }
+
         if (testIdsToDelete.isEmpty()) {
             return 0
         }
