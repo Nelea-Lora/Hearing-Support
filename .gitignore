@@ -21,3 +21,5 @@
 Thumbs.db
 local.properties
 app/src/main/assets/vosk-model*
+/.codex_tmp_agora
+
