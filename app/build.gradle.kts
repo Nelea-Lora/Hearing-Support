@@ -21,7 +21,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "AGORA_APP_ID", "\"63422d685fe1445ca1b775046fb1e665\"")
-        buildConfigField("String", "AGORA_TEMP_TOKEN", "\"007eJxTYDhQHBB2QZvRz6jyU2TL3G03V23gPzrhmOasG7fd7ZMC69kVGMyMTYyMUswsTNNSDU1MTJMTDZPMzU0NTMzSkgxTzcxMWd0lshoCGRn4ktOYGRkgEMxnSEnNzY9PTszJiS/Kz89lYAAANewhEQ==\"")
+        buildConfigField("String", "AGORA_TEMP_TOKEN", "\"007eJxTYLhzat0/tY7sjRdsopiWNZiFhM6skDusPourb8PCPT6aj94rMJgZmxgZpZhZmKalGpqYmCYnGiaZm5samJilJRmmmpmZLnaQzGoIZGTQYnzOwAiFID4fQ0pqbn58cmJOTnxRfn4uAwMAlbAihg==\"")
         buildConfigField("String", "AGORA_TEMP_CHANNEL", "\"demo_call_room\"")
     }
 

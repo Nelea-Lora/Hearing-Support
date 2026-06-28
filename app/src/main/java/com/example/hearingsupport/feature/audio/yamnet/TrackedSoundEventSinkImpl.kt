@@ -33,6 +33,6 @@ class TrackedSoundEventSinkImpl(
     }
 
     private companion object {
-        const val SOUND_GAIN_DURATION_MS = 2_000L
+        const val SOUND_GAIN_DURATION_MS = 10_000L
     }
 }
